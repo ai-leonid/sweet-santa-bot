@@ -1,0 +1,111 @@
+.box {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+}
+
+.scene {
+  position: relative;
+  width: 160px;
+  height: 132px;
+}
+
+.svg {
+  width: 160px;
+  height: 132px;
+}
+
+.lid {
+  transform-origin: 80px 42px;
+}
+
+.ribbon {
+  transform-origin: center;
+}
+
+.postcard {
+  width: 100%;
+  border-radius: 12px;
+  border: 1px solid var(--border);
+  background: var(--card);
+  padding: 16px;
+  text-align: center;
+}
+
+.sparks {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.spark {
+  position: absolute;
+  width: 6px;
+  height: 6px;
+  border-radius: 999px;
+  background: var(--holiday-gold);
+}
+
+:global(html[data-motion='full']) .lidOpen,
+:global(html[data-motion='light']) .lidOpen {
+  animation: lidLift 250ms ease-out both;
+}
+
+:global(html[data-motion='full']) .ribbonOpen,
+:global(html[data-motion='light']) .ribbonOpen {
+  animation: ribbonUntie 200ms ease-out both;
+}
+
+:global(html[data-motion='full']) .postcardOpen {
+  animation: postcardIn 250ms ease-out both;
+}
+
+:global(html[data-motion='light']) .postcardOpen,
+:global(html[data-motion='off']) .postcardOpen {
+  animation: postcardQuick 150ms ease-out both;
+}
+
+:global(html[data-motion='off']) .lidOpen,
+:global(html[data-motion='off']) .ribbonOpen {
+  animation: none;
+}
+
+@keyframes ribbonUntie {
+  from {
+    transform: scaleX(1);
+  }
+  to {
+    transform: scaleX(0.2);
+    opacity: 0.3;
+  }
+}
+
+@keyframes lidLift {
+  from {
+    transform: translate3d(0, 0, 0);
+  }
+  to {
+    transform: translate3d(0, -16px, 0);
+  }
+}
+
+@keyframes postcardIn {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 8px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes postcardQuick {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}

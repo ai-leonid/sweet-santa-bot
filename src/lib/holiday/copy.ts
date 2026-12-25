@@ -12,3 +12,7 @@ export const EMPTY_GAMES_TITLE = 'Здесь появятся ваши игры'
 export const CREATE_FIRST_GAME = 'Создать первую игру';
 export const TITLE_PLACEHOLDER = 'Например, Операция Мандарин';
 export const SUGGEST_TITLE = 'Придумать название';
+
+export function inviteShareText(title: string): string {
+  return `Пссс... У тебя секретное задание! Приглашаю тебя в Тайного Санту: ${title}. Приготовься творить новогодние чудеса!`;
+}

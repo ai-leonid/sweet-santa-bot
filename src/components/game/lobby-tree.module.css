@@ -1,0 +1,115 @@
+.wrap {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+}
+
+.scene {
+  position: relative;
+  width: 100%;
+  height: 148px;
+}
+
+.svg {
+  display: block;
+  width: 100%;
+  height: 148px;
+}
+
+.toy {
+  position: absolute;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  transform: translate(-50%, -50%);
+  cursor: pointer;
+}
+
+.toyMark {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 999px;
+  border: 2px solid var(--card);
+  box-shadow: 0 1px 2px color-mix(in srgb, var(--foreground) 18%, transparent);
+  color: var(--card);
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1;
+}
+
+.toySelected .toyMark {
+  outline: 2px solid var(--holiday-gold);
+  outline-offset: 2px;
+}
+
+.toyNew .toyMark {
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--holiday-gold) 55%, transparent);
+}
+
+.caption {
+  min-height: 20px;
+  margin: 0;
+  text-align: center;
+  font-size: 14px;
+  color: var(--foreground);
+}
+
+.pager {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}
+
+.pagerBtn {
+  min-width: 44px;
+  min-height: 44px;
+}
+
+.starGlow {
+  transform-origin: 120px 22px;
+}
+
+:global(html[data-motion='full']) .starGlow {
+  animation: starPulse 2.4s ease-in-out infinite;
+}
+
+:global(html[data-motion='full']) .lights circle {
+  animation: lightGlow 2.8s ease-in-out infinite;
+}
+
+:global(html[data-motion='light']) .starGlow,
+:global(html[data-motion='off']) .starGlow,
+:global(html[data-motion='light']) .lights circle,
+:global(html[data-motion='off']) .lights circle {
+  animation: none;
+}
+
+@keyframes starPulse {
+  0%,
+  100% {
+    opacity: 0.75;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+
+@keyframes lightGlow {
+  0%,
+  100% {
+    opacity: 0.55;
+  }
+  50% {
+    opacity: 1;
+  }
+}

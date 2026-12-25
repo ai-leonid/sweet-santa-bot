@@ -1,23 +1,42 @@
 'use client';
 
-import { useEffect, useState, useCallback } from 'react';
+import { useEffect, useState, useCallback, useRef } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import { useTelegram } from '@/components/providers/telegram-provider';
 import { getGameDetails } from '@/app/actions/game';
 import { runDraw } from '@/app/actions/draw';
 import type { LobbyGame } from '@/lib/game-access';
 import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Card, CardContent } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
-import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
-import { Loader2, Share2, Shuffle, Users, ShieldAlert } from 'lucide-react';
+import { Avatar, AvatarFallback } from '@/components/ui/avatar';
+import { Loader2, Share2, Shuffle, Users, ShieldAlert, Mail, Star } from 'lucide-react';
 import { toast } from 'sonner';
 import { AddOfflineParticipantDialog } from '@/components/game/add-offline-participant-dialog';
 import { ExclusionModal } from '@/components/game/exclusion-modal';
 import { ResultsView } from '@/components/game/results-view';
+import { ResultGift } from '@/components/game/result-gift';
+import { LobbyTree } from '@/components/game/lobby-tree';
+import { DrawScene } from '@/components/game/draw-scene';
 import { EffectSettings } from '@/components/holiday/effect-settings';
 import { HolidayDecor } from '@/components/holiday/holiday-decor';
 import { gameStatusLabel } from '@/lib/holiday/game-style';
+import { inviteShareText } from '@/lib/holiday/copy';
+import { findNewParticipantIds, toyBadgeIndex } from '@/lib/holiday/tree';
+import {
+  DRAW_CONFIRM_TEXT,
+  createDrawSceneState,
+  isAssignmentDrawError,
+  reduceDrawScene,
+  type DrawSceneEvent,
+  type DrawSceneState,
+} from '@/lib/holiday/draw-scene';
+import { cn } from '@/lib/utils';
+
+type LoadGameResult = {
+  ok: boolean;
+  status?: LobbyGame['status'];
+};
 
 export default function GameLobbyPage() {
   const params = useParams();
@@ -27,33 +46,109 @@ export default function GameLobbyPage() {
   const [game, setGame] = useState<LobbyGame | null>(null);
   const [isCreator, setIsCreator] = useState(false);
   const [isLoading, setIsLoading] = useState(true);
-  const [isDrawLoading, setIsDrawLoading] = useState(false);
+  const [isRefreshing, setIsRefreshing] = useState(false);
+  const [selectedParticipantId, setSelectedParticipantId] = useState<string | null>(null);
+  const [newParticipantIds, setNewParticipantIds] = useState<string[]>([]);
+  const [drawState, setDrawState] = useState<DrawSceneState>(createDrawSceneState);
+  const [skipDrawVisual, setSkipDrawVisual] = useState(false);
+  const knownGameIdRef = useRef<string | null>(null);
+  const knownParticipantIdsRef = useRef<string[] | null>(null);
+  const drawStateRef = useRef(drawState);
+  const loadSeqRef = useRef(0);
+  const gameIdRef = useRef('');
+  drawStateRef.current = drawState;
 
   const gameId = params.id as string;
+  gameIdRef.current = gameId;
 
-  const loadGame = useCallback(async () => {
-    if (!webApp?.initData || !gameId) return;
+  useEffect(() => {
+    knownGameIdRef.current = null;
+    knownParticipantIdsRef.current = null;
+    setNewParticipantIds([]);
+    setSelectedParticipantId(null);
+    const reset = createDrawSceneState();
+    drawStateRef.current = reset;
+    setDrawState(reset);
+    setSkipDrawVisual(false);
+    loadSeqRef.current += 1;
+  }, [gameId]);
+
+  const applyDrawEvent = useCallback((event: DrawSceneEvent) => {
+    const reduced = reduceDrawScene(drawStateRef.current, event);
+    drawStateRef.current = reduced.state;
+    setDrawState(reduced.state);
+    return reduced;
+  }, []);
+
+  const loadGame = useCallback(async (): Promise<LoadGameResult> => {
+    if (!gameId) {
+      setIsLoading(false);
+      return { ok: false };
+    }
+    if (!webApp) return { ok: false };
+    if (!webApp.initData) {
+      setIsLoading(false);
+      return { ok: false };
+    }
+
+    const seq = loadSeqRef.current + 1;
+    loadSeqRef.current = seq;
+    const requestedGameId = gameId;
 
     try {
-      const result = await getGameDetails(webApp.initData, gameId);
+      const result = await getGameDetails(webApp.initData, requestedGameId);
+      if (seq !== loadSeqRef.current || gameIdRef.current !== requestedGameId) {
+        return { ok: false };
+      }
       if (result.success && result.game) {
+        const nextIds = result.game.participants.map((participant) => participant.id);
+        if (knownGameIdRef.current !== result.game.id) {
+          knownGameIdRef.current = result.game.id;
+          knownParticipantIdsRef.current = nextIds;
+          setNewParticipantIds([]);
+          setSelectedParticipantId(null);
+        } else {
+          setNewParticipantIds(findNewParticipantIds(knownParticipantIdsRef.current, nextIds));
+          knownParticipantIdsRef.current = nextIds;
+        }
         setGame(result.game);
         setIsCreator(!!result.isCreator);
-      } else {
-        toast.error(result.error || 'Не удалось загрузить игру');
+        return { ok: true, status: result.game.status };
       }
-    } catch (error) {
+      toast.error(result.error || 'Не удалось загрузить игру');
+      return { ok: false };
+    } catch {
+      if (seq !== loadSeqRef.current || gameIdRef.current !== requestedGameId) {
+        return { ok: false };
+      }
       toast.error('Что-то пошло не так');
+      return { ok: false };
     } finally {
-      setIsLoading(false);
+      if (seq === loadSeqRef.current) setIsLoading(false);
     }
   }, [webApp, gameId]);
 
-  useEffect(() => {
-    if (!webApp) {
-      loadGame();
+  const reconcileLobby = useCallback(async () => {
+    const loaded = await loadGame();
+    if (!loaded.ok || !loaded.status) {
+      applyDrawEvent({ type: 'reload-error' });
       return;
     }
+    applyDrawEvent({ type: 'reload-ok', status: loaded.status });
+  }, [applyDrawEvent, loadGame]);
+
+  const handleRefreshRoster = async () => {
+    setIsRefreshing(true);
+    const loaded = await loadGame();
+    if (drawStateRef.current.phase === 'refresh-only') {
+      if (!loaded.ok || !loaded.status) applyDrawEvent({ type: 'reload-error' });
+      else applyDrawEvent({ type: 'reload-ok', status: loaded.status });
+    }
+    setIsRefreshing(false);
+  };
+
+  useEffect(() => {
+    if (!webApp) return;
 
     const onBack = () => router.push('/');
     webApp.BackButton.show();
@@ -61,6 +156,7 @@ export default function GameLobbyPage() {
     loadGame();
 
     return () => {
+      loadSeqRef.current += 1;
       webApp.BackButton.hide();
       webApp.BackButton.offClick(onBack);
     };
@@ -81,28 +177,46 @@ export default function GameLobbyPage() {
     const link = `https://t.me/${path}?startapp=${game.inviteCode}`;
 
     if (webApp) {
-        webApp.openTelegramLink(`https://t.me/share/url?url=${encodeURIComponent(link)}&text=${encodeURIComponent(`Присоединяйся к моей игре «Тайный Санта»: ${game.title}!`)}`);
+      webApp.openTelegramLink(`https://t.me/share/url?url=${encodeURIComponent(link)}&text=${encodeURIComponent(inviteShareText(game.title))}`);
     } else {
-        navigator.clipboard.writeText(link);
-        toast.success('Ссылка скопирована в буфер обмена');
+      navigator.clipboard.writeText(link);
+      toast.success('Ссылка скопирована в буфер обмена');
     }
   };
 
   const handleDraw = async () => {
     if (!webApp?.initData || !game) return;
+    if (drawStateRef.current.lockActions || drawStateRef.current.phase !== 'idle') return;
 
-    if (!confirm('Вы уверены, что хотите начать жеребьевку? Это действие нельзя отменить.')) return;
-
-    setIsDrawLoading(true);
-    const result = await runDraw(webApp.initData, game.id);
-
-    if (result.success) {
-      toast.success('Жеребьевка завершена! Всем назначены подопечные.');
-      loadGame(); // Reload to show results view
-    } else {
-      toast.error(result.error || 'Не удалось запустить жеребьевку');
+    if (!confirm(DRAW_CONFIRM_TEXT)) {
+      applyDrawEvent({ type: 'cancel' });
+      return;
     }
-    setIsDrawLoading(false);
+
+    const started = applyDrawEvent({ type: 'confirm' });
+    if (started.effect !== 'run-draw') return;
+
+    const requestedGameId = game.id;
+    setSkipDrawVisual(false);
+
+    try {
+      const result = await runDraw(webApp.initData, requestedGameId);
+      if (gameIdRef.current !== requestedGameId) return;
+
+      if (result.success) {
+        applyDrawEvent({ type: 'success' });
+      } else {
+        applyDrawEvent({
+          type: 'failure',
+          assignmentImpossible: isAssignmentDrawError(result.error),
+        });
+      }
+      await reconcileLobby();
+    } catch {
+      if (gameIdRef.current !== requestedGameId) return;
+      applyDrawEvent({ type: 'transport-error' });
+      await reconcileLobby();
+    }
   };
 
   if (isLoading) {
@@ -126,9 +240,9 @@ export default function GameLobbyPage() {
 
   const isDraft = game.status === 'DRAFT';
   const isCompleted = game.status === 'COMPLETED';
-
-  // Find current user's participant record
-  const myParticipant = game.participants.find(p => p.userId === telegramUser?.id);
+  const rosterLocked = drawState.lockActions;
+  const showRefreshOnly = drawState.phase === 'refresh-only';
+  const myParticipant = game.participants.find((participant) => participant.userId === telegramUser?.id);
 
   return (
     <div className="relative z-10 container max-w-md mx-auto px-4 pb-20 pt-10 space-y-6">
@@ -136,96 +250,187 @@ export default function GameLobbyPage() {
       <div className="flex items-start justify-between gap-3">
         <div className="flex min-w-0 flex-1 flex-col items-center space-y-2">
           <h1 className="text-2xl font-bold text-center break-words">{game.title}</h1>
-          <Badge variant={isDraft ? "secondary" : "default"}>
+          <Badge variant={isDraft ? 'secondary' : 'default'}>
             {gameStatusLabel(game.status)}
           </Badge>
         </div>
         <EffectSettings />
       </div>
 
-      {isDraft && isCreator && (
+      <LobbyTree
+        participants={game.participants}
+        status={game.status}
+        selectedId={selectedParticipantId}
+        newIds={newParticipantIds}
+        onSelect={setSelectedParticipantId}
+      />
+
+      <DrawScene
+        state={drawState}
+        skipVisual={skipDrawVisual}
+        onSkip={() => setSkipDrawVisual(true)}
+      />
+
+      {showRefreshOnly ? (
+        <Card>
+          <CardContent className="pt-6 space-y-3">
+            {drawState.message ? (
+              <p className="text-sm text-center">{drawState.message}</p>
+            ) : null}
+            <Button
+              type="button"
+              className="min-h-11 w-full"
+              onClick={handleRefreshRoster}
+              disabled={isRefreshing}
+            >
+              {isRefreshing ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : null}
+              Обновить игру
+            </Button>
+          </CardContent>
+        </Card>
+      ) : null}
+
+      {isDraft && isCreator && !showRefreshOnly && (
         <Card>
           <CardContent className="pt-6 space-y-4">
-             <Button className="min-h-11 w-full" onClick={handleShare} variant="outline">
-               <Share2 className="mr-2 h-4 w-4" />
-               Пригласить участников
-             </Button>
+            <Button
+              className="min-h-11 w-full"
+              onClick={handleShare}
+              variant="outline"
+              disabled={rosterLocked}
+            >
+              <Share2 className="mr-2 h-4 w-4" />
+              Пригласить участников
+            </Button>
 
-             <AddOfflineParticipantDialog gameId={game.id} onSuccess={loadGame} />
+            {rosterLocked ? null : (
+              <AddOfflineParticipantDialog gameId={game.id} onSuccess={loadGame} />
+            )}
 
-             <Button
-                className="min-h-11 w-full"
-                onClick={handleDraw}
-                disabled={game.participants.length < 3 || isDrawLoading}
-                variant="default"
-             >
-               {isDrawLoading ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Shuffle className="mr-2 h-4 w-4" />}
-               Начать жеребьевку
-             </Button>
-             {game.participants.length < 3 && (
-                <p className="text-xs text-center text-muted-foreground">
-                    Чтобы начать, нужно минимум 3 участника.
-                </p>
-             )}
+            <Button
+              className="min-h-11 w-full"
+              onClick={handleDraw}
+              disabled={game.participants.length < 3 || rosterLocked}
+              variant="default"
+            >
+              {drawState.phase === 'pending' || drawState.phase === 'checking' ? (
+                <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+              ) : (
+                <Shuffle className="mr-2 h-4 w-4" />
+              )}
+              Начать жеребьевку
+            </Button>
+            {game.participants.length < 3 && (
+              <p className="text-xs text-center text-muted-foreground">
+                Чтобы начать, нужно минимум 3 участника.
+              </p>
+            )}
+            {drawState.message && game.status === 'DRAFT' ? (
+              <p className="text-sm text-center text-destructive">{drawState.message}</p>
+            ) : null}
           </CardContent>
         </Card>
       )}
 
       {isCompleted && myParticipant && (
-         <Card className="border-primary/50 bg-primary/5">
-            <CardHeader>
-                <CardTitle className="text-center">Ваш результат</CardTitle>
-            </CardHeader>
-            <CardContent>
-                <ResultsView gameId={game.id} participant={myParticipant} />
-            </CardContent>
-         </Card>
+        <ResultGift gameId={game.id} participant={myParticipant} />
       )}
 
       <div className="space-y-4">
-        <div className="flex items-center justify-between">
-            <h2 className="text-lg font-semibold flex items-center">
-                <Users className="mr-2 h-5 w-5" />
-                Участники ({game.participants.length})
-            </h2>
+        <div className="flex items-center justify-between gap-3">
+          <h2 className="text-lg font-semibold flex items-center">
+            <Users className="mr-2 h-5 w-5" />
+            Участники ({game.participants.length})
+          </h2>
+          {isDraft ? (
+            <Button
+              type="button"
+              variant="outline"
+              className="min-h-11"
+              onClick={handleRefreshRoster}
+              disabled={isRefreshing || rosterLocked}
+            >
+              {isRefreshing ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : null}
+              Обновить состав
+            </Button>
+          ) : null}
         </div>
 
         <div className="space-y-2">
-          {game.participants.map((participant) => (
-            <Card key={participant.id} className="overflow-hidden">
-              <div className="flex items-center justify-between p-3">
-                <div className="flex items-center space-x-3">
-                  <Avatar>
-                    <AvatarFallback>
-                        {participant.name.slice(0, 2).toUpperCase()}
-                    </AvatarFallback>
-                  </Avatar>
-                  <div>
-                    <p className="font-medium">{participant.name}</p>
-                    {participant.isOffline && (
-                        <span className="text-xs text-muted-foreground bg-secondary px-1.5 py-0.5 rounded">Оффлайн</span>
+          {game.participants.map((participant) => {
+            const isOrganizer = participant.userId === game.creatorId;
+            const isSelected = selectedParticipantId === participant.id;
+            const isNew = newParticipantIds.includes(participant.id);
+            return (
+              <Card
+                key={participant.id}
+                className={cn(
+                  'overflow-hidden',
+                  isSelected && 'ring-2 ring-holiday-gold',
+                  isNew && 'bg-holiday-gold/10',
+                )}
+              >
+                <div className="flex items-center justify-between gap-3 p-3">
+                  <div className="flex min-w-0 items-center space-x-3">
+                    <div className="relative shrink-0 pt-2">
+                      <span
+                        className="absolute left-1/2 top-0 h-2.5 w-6 -translate-x-1/2 rounded-t-full bg-holiday-cranberry"
+                        aria-hidden="true"
+                      />
+                      <Avatar>
+                        <AvatarFallback>
+                          {participant.name.slice(0, 2).toUpperCase()}
+                        </AvatarFallback>
+                      </Avatar>
+                      <span
+                        className="absolute -right-0.5 -bottom-0.5 h-2.5 w-2.5 rounded-full border border-card"
+                        style={{
+                          background: [
+                            'var(--holiday-cranberry)',
+                            'var(--holiday-gold)',
+                            'var(--holiday-pine)',
+                            'var(--holiday-ribbon)',
+                          ][toyBadgeIndex(participant.id)],
+                        }}
+                        aria-hidden="true"
+                      />
+                    </div>
+                    <div className="min-w-0">
+                      <p className="font-medium break-words">{participant.name}</p>
+                      <div className="mt-1 flex flex-wrap gap-1">
+                        {isOrganizer ? (
+                          <span className="inline-flex items-center gap-1 rounded bg-secondary px-1.5 py-0.5 text-xs text-muted-foreground">
+                            <Star className="h-3 w-3" aria-hidden="true" />
+                            Организатор
+                          </span>
+                        ) : null}
+                        {participant.isOffline ? (
+                          <span className="inline-flex items-center gap-1 rounded bg-secondary px-1.5 py-0.5 text-xs text-muted-foreground">
+                            <Mail className="h-3 w-3" aria-hidden="true" />
+                            Оффлайн
+                          </span>
+                        ) : null}
+                      </div>
+                    </div>
+                  </div>
+
+                  <div className="flex items-center space-x-2">
+                    {isDraft && isCreator && !rosterLocked && (
+                      <ExclusionModal
+                        gameId={game.id}
+                        participant={participant}
+                        allParticipants={game.participants}
+                      />
+                    )}
+
+                    {isCompleted && isCreator && participant.isOffline && (
+                      <ResultsView gameId={game.id} participant={participant} />
                     )}
                   </div>
                 </div>
-
-                <div className="flex items-center space-x-2">
-                    {/* Exclusions (Creator only, in DRAFT) */}
-                    {isDraft && isCreator && (
-                        <ExclusionModal
-                            gameId={game.id}
-                            participant={participant}
-                            allParticipants={game.participants}
-                        />
-                    )}
-
-                    {/* Offline Results (Creator only, in COMPLETED) */}
-                    {isCompleted && isCreator && participant.isOffline && (
-                         <ResultsView gameId={game.id} participant={participant} />
-                    )}
-                </div>
-              </div>
-            </Card>
-          ))}
+              </Card>
+            );
+          })}
         </div>
       </div>
     </div>
