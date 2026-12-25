@@ -61,13 +61,16 @@
 ## Docker
 В репозитории есть Dockerfile. Сборка и запуск:
 ```bash
-docker build -t sweet-santa .
+docker build -t sweet-santa \
+  --build-arg NEXT_PUBLIC_TELEGRAM_BOT_NAME="sweet_santa_bot" \
+  .
 docker run --rm -p 3000:3000 \
   -e DATABASE_URL="postgresql://user:pass@host:5432/db?schema=public" \
   -e TELEGRAM_BOT_TOKEN="123456:ABC-DEF..." \
+  -e NEXT_PUBLIC_TELEGRAM_BOT_NAME="sweet_santa_bot" \
   sweet-santa
 ```
-Контейнер на старте применяет миграции (`npx prisma migrate deploy`) и запускает сервер на порту 3000.
+Контейнер на старте применяет миграции (`prisma migrate deploy`) и запускает сервер на порту 3000. `NEXT_PUBLIC_*` нужно передать на `docker build`, иначе Next.js вшьет дефолт на этапе сборки.
 
 ## Настройка Telegram Mini App
 - Создать/настроить бота в BotFather.

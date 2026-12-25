@@ -63,8 +63,15 @@ export default function GameLobbyPage() {
 
   const handleShare = () => {
     if (!game) return;
-    const botName = process.env.NEXT_PUBLIC_TELEGRAM_BOT_NAME || 'sweet_santa_bot';
-    const appShortName = process.env.NEXT_PUBLIC_TELEGRAM_MINI_APP_SHORT_NAME;
+    const botNameRaw = process.env.NEXT_PUBLIC_TELEGRAM_BOT_NAME?.trim();
+    // если в Docker ARG осталось имя переменной, не кладем его в ссылку
+    const botName = !botNameRaw || botNameRaw === 'NEXT_PUBLIC_TELEGRAM_BOT_NAME'
+      ? 'sweet_santa_bot'
+      : botNameRaw;
+    const appShortNameRaw = process.env.NEXT_PUBLIC_TELEGRAM_MINI_APP_SHORT_NAME?.trim();
+    const appShortName = !appShortNameRaw || appShortNameRaw === 'NEXT_PUBLIC_TELEGRAM_MINI_APP_SHORT_NAME'
+      ? ''
+      : appShortNameRaw;
     const path = appShortName ? `${botName}/${appShortName}` : botName;
     const link = `https://t.me/${path}?startapp=${game.inviteCode}`;
 

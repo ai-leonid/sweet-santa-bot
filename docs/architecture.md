@@ -54,8 +54,8 @@ prisma/
 - `DATABASE_URL` - Postgres
 - `TELEGRAM_BOT_TOKEN` / `TELEGRAM_BOT_TOKENS` - проверка initData (несколько токенов через запятую)
 - `ALLOW_DEV_NO_TELEGRAM_AUTH=true` - локальная разработка без валидной подписи Telegram
-- `NEXT_PUBLIC_TELEGRAM_BOT_NAME`, `NEXT_PUBLIC_TELEGRAM_MINI_APP_SHORT_NAME` - сборка invite-ссылки
+- `NEXT_PUBLIC_TELEGRAM_BOT_NAME`, `NEXT_PUBLIC_TELEGRAM_MINI_APP_SHORT_NAME` - сборка invite-ссылки. Для Docker их надо передать на этапе `next build` (build args), иначе в клиент попадет пустое или дефолтное значение.
 
 ## Deploy
 
-Dockerfile: `prisma generate` + `next build`. На старте контейнера `prisma migrate deploy` и `next start` на порту 3000.
+Dockerfile: multi-stage, `prisma generate` + `next build`, runner только с prod-зависимостями и пользователем `nextjs`. На старте `prisma migrate deploy` и `next start` на порту 3000. `DATABASE_URL` и токены бота задавать runtime env. `NEXT_PUBLIC_*` задавать как build args, одного runtime env мало.
