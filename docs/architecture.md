@@ -1,0 +1,61 @@
+# Architecture
+
+## Stack
+- **App**: Next.js 16 App Router, React 19, монолит. Node.js 20+
+- **Backend**: Server Actions (`src/app/actions`), Prisma 7, PostgreSQL
+- **UI**: shadcn/ui (new-york), Tailwind CSS 4, lucide-react, sonner
+- **Auth**: Telegram WebApp `initData`, HMAC-проверка на сервере
+- **Package manager**: npm
+
+## Layout
+
+```text
+src/
+├── app/
+│   ├── layout.tsx              # root layout + TelegramProvider + Toaster
+│   ├── page.tsx                # список игр, создание, join по startParam
+│   ├── game/[id]/page.tsx      # лобби / результаты игры
+│   ├── actions/                # Server Actions: auth, game, exclusion, draw
+│   ├── generated/prisma/       # Prisma client (не править руками)
+│   └── globals.css
+├── components/
+│   ├── ui/                     # shadcn
+│   ├── game/                   # игровые виджеты
+│   └── providers/              # TelegramProvider
+└── lib/
+    ├── prisma.ts
+    ├── telegram-auth.ts
+    └── utils.ts                # cn()
+
+prisma/
+├── schema.prisma
+└── migrations/
+```
+
+## Domain
+
+- **User** - Telegram-пользователь (`telegramId` уникален)
+- **Game** - комната жеребьевки: `DRAFT`, после жеребьевки `COMPLETED`. `inviteCode` для deep-link
+- **Participant** - участник игры. `userId = null` и `isOffline = true` для оффлайн-игрока. `receiverId` - кому дарит этот участник
+- **Exclusion** - стоп-лист: `who` не дарит `whom`. Unique `(whoId, whomId)`
+
+Создатель игры автоматически становится участником. Приглашение: `https://t.me/<bot>?startapp=<inviteCode>`. Telegram передает `start_param` в `initDataUnsafe`.
+
+## Game flow
+
+1. Пользователь открывает Mini App, клиент шлет `initData` в `getCurrentUser`.
+2. Создает игру или входит по invite, пока статус `DRAFT`.
+3. Создатель добавляет оффлайн-игроков и стоп-листы. Участник может править свой стоп-лист.
+4. Создатель запускает `runDraw` при >= 3 участниках. Алгоритм ищет цикл без нарушений исключений, пишет `receiverId` в транзакции, ставит `COMPLETED`.
+5. Онлайн-участник смотрит свой результат. Создатель может открыть результаты оффлайн-игроков.
+
+## Env
+
+- `DATABASE_URL` - Postgres
+- `TELEGRAM_BOT_TOKEN` / `TELEGRAM_BOT_TOKENS` - проверка initData (несколько токенов через запятую)
+- `ALLOW_DEV_NO_TELEGRAM_AUTH=true` - локальная разработка без валидной подписи Telegram
+- `NEXT_PUBLIC_TELEGRAM_BOT_NAME`, `NEXT_PUBLIC_TELEGRAM_MINI_APP_SHORT_NAME` - сборка invite-ссылки
+
+## Deploy
+
+Dockerfile: `prisma generate` + `next build`. На старте контейнера `prisma migrate deploy` и `next start` на порту 3000.

@@ -40,3 +40,24 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+# Agents
+.superpowers
+
+# Specs and local agent reports
+specs/**
+!specs/README.md
+!specs/superpowers/
+!specs/superpowers/.gitkeep
+!specs/puppeteer/
+!specs/puppeteer/.gitkeep
+!specs/assets/
+!specs/assets/.gitkeep
+docs_local/**
+
+# Puppeteer screenshots
+scripts/puppeteer/*.png
+scripts/puppeteer/*.jpg
+scripts/puppeteer/*.jpeg
+scripts/puppeteer/*.webp
+scripts/puppeteer/*.gif

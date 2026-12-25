@@ -80,4 +80,16 @@ docker run --rm -p 3000:3000 \
 - `prisma/schema.prisma` — схема БД и миграции
 - `src/lib` — утилиты (авторизация Telegram, Prisma клиент)
 
-Если нужны подробности по логике, см. [DOCS.MD](DOCS.MD) и [PLAN.md](PLAN.md).
+## Документация для агентов
+
+- [`AGENTS.md`](AGENTS.md) - входная точка для AI-агентов
+- [`docs/base.md`](docs/base.md) - общие требования к коду
+- [`docs/architecture.md`](docs/architecture.md) - стек, домен, флоу игры
+- [`docs/backend.md`](docs/backend.md) - Server Actions, Prisma, auth
+- [`docs/frontend.md`](docs/frontend.md) - Next.js / UI
+- [`docs/codereview.md`](docs/codereview.md) - правила ревью
+- [`STYLEGUIDE.md`](STYLEGUIDE.md) - нейминг и стиль
+
+Отчеты по задачам: `specs/DONE-*.md`. Планы и спеки superpowers: `specs/superpowers/`. Скриншоты puppeteer: `specs/puppeteer/`.
+
+Исторический контекст продукта: [DOCS.MD](DOCS.MD), план первой реализации: [PLAN.md](PLAN.md).
