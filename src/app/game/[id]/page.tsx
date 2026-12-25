@@ -15,6 +15,9 @@ import { toast } from 'sonner';
 import { AddOfflineParticipantDialog } from '@/components/game/add-offline-participant-dialog';
 import { ExclusionModal } from '@/components/game/exclusion-modal';
 import { ResultsView } from '@/components/game/results-view';
+import { EffectSettings } from '@/components/holiday/effect-settings';
+import { HolidayDecor } from '@/components/holiday/holiday-decor';
+import { gameStatusLabel } from '@/lib/holiday/game-style';
 
 export default function GameLobbyPage() {
   const params = useParams();
@@ -123,28 +126,27 @@ export default function GameLobbyPage() {
 
   const isDraft = game.status === 'DRAFT';
   const isCompleted = game.status === 'COMPLETED';
-  const statusLabel = (status: string) => {
-    if (status === 'DRAFT') return 'Черновик';
-    if (status === 'COMPLETED') return 'Завершена';
-    return status;
-  };
 
   // Find current user's participant record
   const myParticipant = game.participants.find(p => p.userId === telegramUser?.id);
 
   return (
-    <div className="container max-w-md mx-auto p-4 space-y-6 pb-20">
-      <div className="flex flex-col items-center space-y-2">
-        <h1 className="text-2xl font-bold text-center">{game.title}</h1>
-        <Badge variant={isDraft ? "secondary" : "default"}>
-          {statusLabel(game.status)}
-        </Badge>
+    <div className="relative z-10 container max-w-md mx-auto px-4 pb-20 pt-10 space-y-6">
+      <HolidayDecor />
+      <div className="flex items-start justify-between gap-3">
+        <div className="flex min-w-0 flex-1 flex-col items-center space-y-2">
+          <h1 className="text-2xl font-bold text-center break-words">{game.title}</h1>
+          <Badge variant={isDraft ? "secondary" : "default"}>
+            {gameStatusLabel(game.status)}
+          </Badge>
+        </div>
+        <EffectSettings />
       </div>
 
       {isDraft && isCreator && (
         <Card>
           <CardContent className="pt-6 space-y-4">
-             <Button className="w-full" onClick={handleShare} variant="outline">
+             <Button className="min-h-11 w-full" onClick={handleShare} variant="outline">
                <Share2 className="mr-2 h-4 w-4" />
                Пригласить участников
              </Button>
@@ -152,7 +154,7 @@ export default function GameLobbyPage() {
              <AddOfflineParticipantDialog gameId={game.id} onSuccess={loadGame} />
 
              <Button
-                className="w-full"
+                className="min-h-11 w-full"
                 onClick={handleDraw}
                 disabled={game.participants.length < 3 || isDrawLoading}
                 variant="default"

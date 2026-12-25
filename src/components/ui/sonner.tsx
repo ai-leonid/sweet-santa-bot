@@ -7,15 +7,15 @@ import {
   OctagonXIcon,
   TriangleAlertIcon,
 } from "lucide-react"
-import { useTheme } from "next-themes"
 import { Toaster as Sonner, type ToasterProps } from "sonner"
+import { useHoliday } from "@/components/providers/holiday-provider"
 
 const Toaster = ({ ...props }: ToasterProps) => {
-  const { theme = "system" } = useTheme()
+  const { colorScheme } = useHoliday()
 
   return (
     <Sonner
-      theme={theme as ToasterProps["theme"]}
+      theme={colorScheme}
       className="toaster group"
       icons={{
         success: <CircleCheckIcon className="size-4" />,

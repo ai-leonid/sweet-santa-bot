@@ -93,14 +93,17 @@ export function ExclusionModal({ gameId, participant, allParticipants, trigger }
       }}
     >
       <DialogTrigger asChild>
-        {trigger || <Button variant="outline" size="sm"><Ban className="h-4 w-4" /></Button>}
+        {trigger || <Button variant="outline" size="icon" className="min-h-11 min-w-11" aria-label={`Стоп-лист для ${participant.name}`}><Ban className="h-4 w-4" /></Button>}
       </DialogTrigger>
-      <DialogContent>
+      <DialogContent className="border-holiday-cranberry/30">
         <DialogHeader>
           <DialogTitle>Стоп-лист для {participant.name}</DialogTitle>
         </DialogHeader>
         
         <div className="space-y-4 py-4">
+            <p className="text-sm text-muted-foreground">
+              Список ограничений: кому этот участник не должен дарить.
+            </p>
             <div className="space-y-2">
                 <Label>Кому {participant.name} не должен дарить?</Label>
                 <div className="flex gap-2">

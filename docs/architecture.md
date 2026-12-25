@@ -12,7 +12,7 @@
 ```text
 src/
 ├── app/
-│   ├── layout.tsx              # root layout + TelegramProvider + Toaster
+│   ├── layout.tsx              # root layout + TelegramProvider + HolidayProvider + Toaster
 │   ├── page.tsx                # список игр, создание, join по startParam
 │   ├── game/[id]/page.tsx      # лобби / результаты игры
 │   ├── actions/                # Server Actions: auth, game, exclusion, draw
@@ -21,10 +21,12 @@ src/
 ├── components/
 │   ├── ui/                     # shadcn
 │   ├── game/                   # игровые виджеты
-│   └── providers/              # TelegramProvider
+│   ├── holiday/                # снег, шапка, настройки эффектов
+│   └── providers/              # TelegramProvider, HolidayProvider
 └── lib/
     ├── prisma.ts
     ├── telegram-auth.ts
+    ├── holiday/                # календарь, motion, стиль карточек
     └── utils.ts                # cn()
 
 prisma/

@@ -45,27 +45,31 @@ export function AddOfflineParticipantDialog({ gameId, onSuccess }: AddOfflinePar
   return (
     <Dialog open={isOpen} onOpenChange={setIsOpen}>
       <DialogTrigger asChild>
-        <Button variant="outline" className="w-full">
+        <Button variant="outline" className="min-h-11 w-full">
           <UserPlus className="mr-2 h-4 w-4" />
           Добавить оффлайн-участника
         </Button>
       </DialogTrigger>
-      <DialogContent>
+      <DialogContent className="border-holiday-gold/40">
         <DialogHeader>
           <DialogTitle>Добавить оффлайн-участника</DialogTitle>
         </DialogHeader>
         <form onSubmit={handleSubmit} className="space-y-4 py-4">
+          <p className="text-sm text-muted-foreground">
+            Письмо для человека, который играет без Telegram.
+          </p>
           <div className="space-y-2">
             <Label htmlFor="name">Имя</Label>
             <Input
               id="name"
               placeholder="например: Бабушка"
               value={name}
+              maxLength={40}
               onChange={(e) => setName(e.target.value)}
               disabled={isLoading}
             />
           </div>
-          <Button type="submit" className="w-full" disabled={isLoading || !name.trim()}>
+          <Button type="submit" className="min-h-11 w-full" disabled={isLoading || !name.trim()}>
             {isLoading ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : null}
             Добавить участника
           </Button>

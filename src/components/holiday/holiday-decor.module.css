@@ -1,0 +1,107 @@
+.layer {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.sprigLeft,
+.sprigRight {
+  position: absolute;
+  top: 10px;
+  width: 56px;
+  height: 38px;
+  opacity: 0.7;
+}
+
+.sprigLeft {
+  left: 0;
+}
+
+.sprigRight {
+  right: 0;
+  transform: scaleX(-1);
+}
+
+.garland {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  display: flex;
+  justify-content: space-between;
+  padding: 6px 12px 0;
+  height: 18px;
+}
+
+.light {
+  width: 8px;
+  height: 8px;
+  border-radius: 999px;
+  background: var(--holiday-lights);
+  opacity: 0.85;
+  box-shadow: 0 0 6px color-mix(in srgb, var(--holiday-lights) 70%, transparent);
+}
+
+.snow {
+  position: absolute;
+  inset: 0;
+}
+
+.flake {
+  position: absolute;
+  top: -12px;
+  border-radius: 999px;
+  background: var(--holiday-snow);
+  opacity: 0.8;
+}
+
+:global(html[data-motion='full']) .flake {
+  animation-name: fall;
+  animation-timing-function: linear;
+  animation-iteration-count: infinite;
+}
+
+:global(html[data-motion='full']) .light {
+  animation: glow 2.8s ease-in-out infinite;
+}
+
+:global(html[data-motion='light']) .flake,
+:global(html[data-motion='off']) .flake {
+  display: none;
+}
+
+:global(html[data-motion='off']) .light {
+  animation: none;
+  opacity: 0.7;
+}
+
+.flakeWide {
+  display: none;
+}
+
+@media (min-width: 480px) {
+  .flakeWide {
+    display: block;
+  }
+}
+
+@keyframes fall {
+  from {
+    transform: translate3d(0, -12px, 0);
+  }
+  to {
+    transform: translate3d(12px, 110vh, 0);
+  }
+}
+
+@keyframes glow {
+  0%,
+  100% {
+    opacity: 0.55;
+  }
+  50% {
+    opacity: 1;
+  }
+}
