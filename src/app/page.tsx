@@ -21,6 +21,7 @@ import {
   TITLE_PLACEHOLDER,
 } from '@/lib/holiday/copy';
 import { nextTitleSuggestion } from '@/lib/holiday/game-style';
+import { useHoliday, useSecretsPage } from '@/components/providers/holiday-provider';
 
 export default function Home() {
   const { user, webApp, isLoading: isAuthLoading, startParam, error } = useTelegram();
@@ -33,6 +34,8 @@ export default function Home() {
   const [isDialogOpen, setIsDialogOpen] = useState(false);
   const [createdGameId, setCreatedGameId] = useState<string | null>(null);
   const router = useRouter();
+  const { patchSecretsBlockers } = useHoliday();
+  useSecretsPage(user ? 'home' : 'none');
 
   // Use a ref to track if we've already attempted to join with this startParam
   // to prevent double submissions in React Strict Mode or re-renders
@@ -94,6 +97,14 @@ export default function Home() {
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [user, webApp, startParam, isJoinProcessing]);
+
+  useEffect(() => {
+    patchSecretsBlockers({
+      isFormOpen: isDialogOpen,
+      isLoading: isLoadingGames || isJoinProcessing || isAuthLoading,
+      hasError: Boolean(error),
+    });
+  }, [error, isAuthLoading, isDialogOpen, isJoinProcessing, isLoadingGames, patchSecretsBlockers]);
 
   useEffect(() => {
     if (!createdGameId) return;

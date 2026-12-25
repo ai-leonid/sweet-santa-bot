@@ -22,6 +22,7 @@ import { EffectSettings } from '@/components/holiday/effect-settings';
 import { HolidayDecor } from '@/components/holiday/holiday-decor';
 import { gameStatusLabel } from '@/lib/holiday/game-style';
 import { inviteShareText } from '@/lib/holiday/copy';
+import { useHoliday, useSecretsPage } from '@/components/providers/holiday-provider';
 import { findNewParticipantIds, toyBadgeIndex } from '@/lib/holiday/tree';
 import {
   DRAW_CONFIRM_TEXT,
@@ -42,6 +43,8 @@ export default function GameLobbyPage() {
   const params = useParams();
   const router = useRouter();
   const { webApp, user: telegramUser } = useTelegram();
+  const { patchSecretsBlockers } = useHoliday();
+  useSecretsPage('lobby');
 
   const [game, setGame] = useState<LobbyGame | null>(null);
   const [isCreator, setIsCreator] = useState(false);
@@ -146,6 +149,13 @@ export default function GameLobbyPage() {
     }
     setIsRefreshing(false);
   };
+
+  useEffect(() => {
+    patchSecretsBlockers({
+      isLoading,
+      isDrawOrResult: drawState.phase !== 'idle',
+    });
+  }, [drawState.phase, isLoading, patchSecretsBlockers]);
 
   useEffect(() => {
     if (!webApp) return;

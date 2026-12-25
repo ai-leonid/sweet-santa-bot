@@ -10,6 +10,7 @@ import {
   msUntilNextLocalMidnight,
 } from '@/lib/holiday/calendar';
 import { HOME_GAMES_TITLE } from '@/lib/holiday/copy';
+import { HeaderSecretSlot } from '@/components/holiday/secret-scene';
 
 function NewYearClock() {
   const [label, setLabel] = useState('00:00:00');
@@ -64,6 +65,7 @@ export function HomeHeader({ firstName }: { firstName?: string | null }) {
       {isEve ? <NewYearClock /> : null}
       {seasonLine ? <p className="text-sm text-holiday-pine">{seasonLine}</p> : null}
       <h1 className="pt-2 text-2xl font-bold">{HOME_GAMES_TITLE}</h1>
+      <HeaderSecretSlot />
     </div>
   );
 }

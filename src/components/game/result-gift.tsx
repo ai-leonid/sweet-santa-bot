@@ -116,7 +116,7 @@ export function ResultGift({ gameId, participant }: ResultGiftProps) {
   const isLoading = view.phase === 'loading';
 
   return (
-    <div className={styles.box}>
+    <div className={styles.box} data-gift-open={isOpen ? 'true' : undefined}>
       <div className={styles.scene}>
         <GiftDrawing open={isOpen} />
         {isOpen && resolvedMotion === 'full' ? (

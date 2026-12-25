@@ -72,7 +72,7 @@ export function ResultsView({ gameId, participant }: ResultsViewProps) {
   const isOpen = shouldRenderReceiverName(view);
 
   return (
-    <div className="w-full min-w-40">
+    <div className="w-full min-w-40" data-gift-open={isOpen ? 'true' : undefined}>
       {isOpen ? (
         <Button
           type="button"

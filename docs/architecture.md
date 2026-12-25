@@ -21,12 +21,12 @@ src/
 ├── components/
 │   ├── ui/                     # shadcn
 │   ├── game/                   # лобби, елка, жеребьевка, подарок
-│   ├── holiday/                # снег, шапка, настройки эффектов
+│   ├── holiday/                # снег, шапка, настройки эффектов, сцена секретов
 │   └── providers/              # TelegramProvider, HolidayProvider
 └── lib/
     ├── prisma.ts
     ├── telegram-auth.ts
-    ├── holiday/                # календарь, motion, елка, сцена жеребьевки, подарок
+    ├── holiday/                # календарь, motion, елка, жеребьевка, подарок, секреты и прогресс
     └── utils.ts                # cn()
 
 prisma/

@@ -6,10 +6,22 @@ import {
   useContext,
   useEffect,
   useMemo,
+  useRef,
   useState,
   type ReactNode,
 } from 'react';
+import { SecretScene } from '@/components/holiday/secret-scene';
 import { useTelegram } from '@/components/providers/telegram-provider';
+import { localDateKey, readProgress, writeProgress, type HolidayProgress } from '@/lib/holiday/progress';
+import {
+  createSecretsEngine,
+  openSceneBlockers,
+  reduceSecrets,
+  type SceneBlockers,
+  type SecretsEngineState,
+  type SecretsEvent,
+  type SecretsPage,
+} from '@/lib/holiday/secrets';
 import {
   readMotionPreference,
   resolveMotion,
@@ -26,7 +38,15 @@ type HolidayContextValue = {
   resolvedMotion: MotionMode;
   settingsReady: boolean;
   setMotionPreference: (mode: MotionMode) => void;
+  progress: HolidayProgress;
+  secrets: SecretsEngineState;
+  setSecretsPage: (page: SecretsPage) => void;
+  patchSecretsBlockers: (patch: Partial<SceneBlockers>) => void;
+  collectSecret: (appearanceId?: string) => void;
+  closeSecretOverlay: () => void;
 };
+
+const emptySecrets = createSecretsEngine();
 
 const HolidayContext = createContext<HolidayContextValue>({
   colorScheme: 'light',
@@ -34,9 +54,26 @@ const HolidayContext = createContext<HolidayContextValue>({
   resolvedMotion: 'off',
   settingsReady: false,
   setMotionPreference: () => {},
+  progress: emptySecrets.progress,
+  secrets: emptySecrets,
+  setSecretsPage: () => {},
+  patchSecretsBlockers: () => {},
+  collectSecret: () => {},
+  closeSecretOverlay: () => {},
 });
 
 export const useHoliday = () => useContext(HolidayContext);
+
+export function useSecretsPage(page: SecretsPage) {
+  const { setSecretsPage, secrets } = useHoliday();
+
+  useEffect(() => {
+    // после сброса движка при входе страница должна зарегистрироваться снова
+    if (!secrets.userId) return;
+    setSecretsPage(page);
+    return () => setSecretsPage('none');
+  }, [page, secrets.userId, setSecretsPage]);
+}
 
 function getBrowserStorage(): MotionStorage | null {
   try {
@@ -50,6 +87,16 @@ function applyColorScheme(scheme: ColorScheme) {
   document.documentElement.classList.toggle('dark', scheme === 'dark');
 }
 
+function detectDomBlockers(): Pick<SceneBlockers, 'isFormOpen' | 'isTyping'> {
+  const active = document.activeElement;
+  const isTyping = active instanceof HTMLElement
+    && (active.tagName === 'INPUT' || active.tagName === 'TEXTAREA' || active.isContentEditable);
+  return {
+    isFormOpen: Boolean(document.querySelector('[role="dialog"]')),
+    isTyping,
+  };
+}
+
 export function HolidayProvider({ children }: { children: ReactNode }) {
   const { user, webApp, isLoading } = useTelegram();
   const [colorScheme, setColorScheme] = useState<ColorScheme>('light');
@@ -57,7 +104,25 @@ export function HolidayProvider({ children }: { children: ReactNode }) {
   const [settingsReady, setSettingsReady] = useState(false);
   const [prefersReducedMotion, setPrefersReducedMotion] = useState(false);
   const [isVisible, setIsVisible] = useState(true);
+  const [secrets, setSecrets] = useState<SecretsEngineState>(createSecretsEngine);
   const userId = user?.id ?? null;
+  const secretsRef = useRef(secrets);
+  const pageBlockersRef = useRef<Partial<SceneBlockers>>({});
+  const randomStartedRef = useRef(false);
+  secretsRef.current = secrets;
+
+  const commitSecrets = useCallback((event: SecretsEvent) => {
+    setSecrets((current) => {
+      const next = reduceSecrets(current, event).state;
+      if (
+        next.userId
+        && JSON.stringify(next.progress) !== JSON.stringify(current.progress)
+      ) {
+        writeProgress(next.userId, next.progress, getBrowserStorage());
+      }
+      return next;
+    });
+  }, []);
 
   useEffect(() => {
     const syncScheme = (scheme: ColorScheme) => {
@@ -118,17 +183,33 @@ export function HolidayProvider({ children }: { children: ReactNode }) {
     // сначала сбрасываем прошлые настройки в памяти, потом читаем выбор текущего пользователя
     setMotionPreferenceState('full');
     setSettingsReady(false);
+    randomStartedRef.current = false;
+    pageBlockersRef.current = {};
+    setSecrets(createSecretsEngine());
 
     if (isLoading) return;
 
     if (!userId) {
       setSettingsReady(true);
+      commitSecrets({
+        type: 'auth',
+        userId: null,
+        now: Date.now(),
+        progress: emptySecrets.progress,
+      });
       return;
     }
 
     setMotionPreferenceState(readMotionPreference(userId, getBrowserStorage()));
+    commitSecrets({
+      type: 'auth',
+      userId,
+      now: Date.now(),
+      today: localDateKey(new Date()),
+      progress: readProgress(userId, getBrowserStorage()),
+    });
     setSettingsReady(true);
-  }, [isLoading, userId]);
+  }, [commitSecrets, isLoading, userId]);
 
   const resolvedMotion = settingsReady
     ? resolveMotion(motionPreference, prefersReducedMotion, isVisible)
@@ -138,11 +219,94 @@ export function HolidayProvider({ children }: { children: ReactNode }) {
     document.documentElement.dataset.motion = resolvedMotion;
   }, [resolvedMotion]);
 
+  useEffect(() => {
+    if (!userId) return;
+
+    const syncBlockers = () => {
+      const now = Date.now();
+      if (!isVisible) {
+        commitSecrets({ type: 'background', now });
+        return;
+      }
+
+      const dom = detectDomBlockers();
+      const page = pageBlockersRef.current;
+      commitSecrets({
+        type: 'blockers',
+        now,
+        blockers: {
+          ...openSceneBlockers(),
+          ...page,
+          isFormOpen: Boolean(page.isFormOpen || dom.isFormOpen),
+          isTyping: Boolean(page.isTyping || dom.isTyping),
+          isDrawOrResult: Boolean(
+            page.isDrawOrResult || document.querySelector('[data-gift-open="true"]'),
+          ),
+          isBackground: false,
+        },
+      });
+    };
+
+    const onActivity = () => {
+      commitSecrets({ type: 'activity', now: Date.now() });
+    };
+
+    syncBlockers();
+    window.addEventListener('pointerdown', onActivity);
+    window.addEventListener('keydown', onActivity);
+    window.addEventListener('scroll', onActivity, true);
+    document.addEventListener('focusin', syncBlockers);
+    document.addEventListener('focusout', syncBlockers);
+
+    const timer = window.setInterval(() => {
+      const now = Date.now();
+      syncBlockers();
+      commitSecrets({ type: 'tick', now });
+
+      const current = secretsRef.current;
+      if (
+        current.userId
+        && current.page === 'home'
+        && !current.randomDecided
+        && !randomStartedRef.current
+      ) {
+        randomStartedRef.current = true;
+        commitSecrets({ type: 'schedule-random', now, roll: Math.random() });
+      }
+    }, 250);
+
+    return () => {
+      window.clearInterval(timer);
+      window.removeEventListener('pointerdown', onActivity);
+      window.removeEventListener('keydown', onActivity);
+      window.removeEventListener('scroll', onActivity, true);
+      document.removeEventListener('focusin', syncBlockers);
+      document.removeEventListener('focusout', syncBlockers);
+    };
+  }, [commitSecrets, isVisible, userId]);
+
   const setMotionPreference = useCallback((mode: MotionMode) => {
     setMotionPreferenceState(mode);
     if (!userId) return;
     writeMotionPreference(userId, mode, getBrowserStorage());
   }, [userId]);
+
+  const setSecretsPage = useCallback((page: SecretsPage) => {
+    if (page === 'home') randomStartedRef.current = false;
+    commitSecrets({ type: 'page', page, now: Date.now() });
+  }, [commitSecrets]);
+
+  const patchSecretsBlockers = useCallback((patch: Partial<SceneBlockers>) => {
+    pageBlockersRef.current = { ...pageBlockersRef.current, ...patch };
+  }, []);
+
+  const collectSecret = useCallback((appearanceId?: string) => {
+    commitSecrets({ type: 'collect', now: Date.now(), appearanceId });
+  }, [commitSecrets]);
+
+  const closeSecretOverlay = useCallback(() => {
+    commitSecrets({ type: 'close-overlay', now: Date.now() });
+  }, [commitSecrets]);
 
   const value = useMemo(
     () => ({
@@ -151,9 +315,31 @@ export function HolidayProvider({ children }: { children: ReactNode }) {
       resolvedMotion,
       settingsReady,
       setMotionPreference,
+      progress: secrets.progress,
+      secrets,
+      setSecretsPage,
+      patchSecretsBlockers,
+      collectSecret,
+      closeSecretOverlay,
     }),
-    [colorScheme, motionPreference, resolvedMotion, settingsReady, setMotionPreference],
+    [
+      closeSecretOverlay,
+      collectSecret,
+      colorScheme,
+      motionPreference,
+      patchSecretsBlockers,
+      resolvedMotion,
+      secrets,
+      setMotionPreference,
+      setSecretsPage,
+      settingsReady,
+    ],
   );
 
-  return <HolidayContext.Provider value={value}>{children}</HolidayContext.Provider>;
+  return (
+    <HolidayContext.Provider value={value}>
+      {children}
+      <SecretScene />
+    </HolidayContext.Provider>
+  );
 }

@@ -9,6 +9,7 @@ import {
   getTreeState,
   toyBadgeIndex,
 } from '@/lib/holiday/tree';
+import { TreeSecretSlot } from '@/components/holiday/secret-scene';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
 import styles from './lobby-tree.module.css';
@@ -144,6 +145,7 @@ export function LobbyTree({
           );
         })}
       </div>
+      <TreeSecretSlot />
       <p className={styles.caption}>
         {selected ? selected.name : 'Нажмите на игрушку, чтобы увидеть имя'}
       </p>
