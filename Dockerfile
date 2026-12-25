@@ -1,8 +1,7 @@
 # syntax=docker/dockerfile:1
 
-FROM node:20-alpine AS base
+FROM node:20-bookworm-slim AS base
 WORKDIR /app
-RUN apk add --no-cache libc6-compat openssl
 ENV NEXT_TELEMETRY_DISABLED=1
 
 # полная установка, нужна для prisma generate и next build
@@ -27,7 +26,7 @@ ENV NODE_ENV=production
 RUN npx prisma generate
 RUN npm run build
 
-# только prod-зависимости, без typescript/eslint
+# только prod-зависимости, без eslint
 FROM base AS prod-deps
 COPY package.json package-lock.json ./
 RUN npm ci --omit=dev
@@ -37,8 +36,8 @@ ENV NODE_ENV=production
 ENV PORT=3000
 ENV HOSTNAME=0.0.0.0
 
-RUN addgroup -S -g 1001 nodejs \
-  && adduser -S -u 1001 nextjs -G nodejs
+RUN groupadd --system --gid 1001 nodejs \
+  && useradd --system --uid 1001 --gid nodejs nextjs
 
 COPY --from=prod-deps --chown=nextjs:nodejs /app/node_modules ./node_modules
 COPY --from=builder --chown=nextjs:nodejs /app/package.json ./package.json

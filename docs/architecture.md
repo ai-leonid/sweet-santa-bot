@@ -58,4 +58,4 @@ prisma/
 
 ## Deploy
 
-Dockerfile: multi-stage, `prisma generate` + `next build`, runner только с prod-зависимостями и пользователем `nextjs`. На старте `prisma migrate deploy` и `next start` на порту 3000. `DATABASE_URL` и токены бота задавать runtime env. `NEXT_PUBLIC_*` задавать как build args, одного runtime env мало.
+Dockerfile: `node:20-bookworm-slim`, multi-stage, `prisma generate` + `next build`, runner только с prod-зависимостями и пользователем `nextjs`. На старте `prisma migrate deploy` и `next start` на порту 3000. `DATABASE_URL` и токены бота задавать runtime env. `NEXT_PUBLIC_*` задавать как build args, одного runtime env мало.
