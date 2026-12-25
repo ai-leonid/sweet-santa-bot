@@ -9,8 +9,8 @@
  * 🟢 You can import this file directly.
  */
 import type * as runtime from "@prisma/client/runtime/client"
-import type * as $Enums from "../enums.js"
-import type * as Prisma from "../internal/prismaNamespace.js"
+import type * as $Enums from "../enums.ts"
+import type * as Prisma from "../internal/prismaNamespace.ts"
 
 /**
  * Model Participant
@@ -216,6 +216,7 @@ export type ParticipantOrderByWithRelationInput = {
 export type ParticipantWhereUniqueInput = Prisma.AtLeast<{
   id?: string
   receiverId?: string
+  gameId_userId?: Prisma.ParticipantGameIdUserIdCompoundUniqueInput
   AND?: Prisma.ParticipantWhereInput | Prisma.ParticipantWhereInput[]
   OR?: Prisma.ParticipantWhereInput[]
   NOT?: Prisma.ParticipantWhereInput | Prisma.ParticipantWhereInput[]
@@ -229,7 +230,7 @@ export type ParticipantWhereUniqueInput = Prisma.AtLeast<{
   giver?: Prisma.XOR<Prisma.ParticipantNullableScalarRelationFilter, Prisma.ParticipantWhereInput> | null
   exclusionsWho?: Prisma.ExclusionListRelationFilter
   exclusionsWhom?: Prisma.ExclusionListRelationFilter
-}, "id" | "receiverId">
+}, "id" | "receiverId" | "gameId_userId">
 
 export type ParticipantOrderByWithAggregationInput = {
   id?: Prisma.SortOrder
@@ -340,6 +341,11 @@ export type ParticipantOrderByRelationAggregateInput = {
 export type ParticipantNullableScalarRelationFilter = {
   is?: Prisma.ParticipantWhereInput | null
   isNot?: Prisma.ParticipantWhereInput | null
+}
+
+export type ParticipantGameIdUserIdCompoundUniqueInput = {
+  gameId: string
+  userId: string
 }
 
 export type ParticipantCountOrderByAggregateInput = {

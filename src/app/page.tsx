@@ -13,7 +13,7 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 
 export default function Home() {
-  const { user, webApp, isLoading: isAuthLoading, startParam } = useTelegram();
+  const { user, webApp, isLoading: isAuthLoading, startParam, error } = useTelegram();
   const [games, setGames] = useState<GetGamesResult['games']>([]);
   const [isLoadingGames, setIsLoadingGames] = useState(false);
   const [isCreating, setIsCreating] = useState(false);
@@ -52,7 +52,7 @@ export default function Home() {
     try {
       const result = await joinGame(webApp.initData, inviteCode);
       if (result.success && result.game) {
-        toast.success('Вы присоединились к игре!', { id: toastId });
+        toast.success('Открываем игру...', { id: toastId });
         router.push(`/game/${result.game.id}`);
       } else {
         toast.error(result.error || 'Не удалось присоединиться к игре', { id: toastId });
@@ -66,9 +66,7 @@ export default function Home() {
 
   useEffect(() => {
     if (user && webApp) {
-      setTimeout(() => {
-        loadGames();
-      }, 0);
+      loadGames();
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [user, webApp]);
@@ -76,9 +74,7 @@ export default function Home() {
   useEffect(() => {
     if (user && webApp && startParam && !isJoinProcessing && !hasAttemptedJoin.current) {
       hasAttemptedJoin.current = true;
-      setTimeout(() => {
-        handleJoinGame(startParam);
-      }, 0);
+      handleJoinGame(startParam);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [user, webApp, startParam, isJoinProcessing]);
@@ -109,6 +105,15 @@ export default function Home() {
       <div className="flex min-h-screen items-center justify-center">
         <Loader2 className="h-8 w-8 animate-spin" />
       </div>
+    );
+  }
+
+  if (!isAuthLoading && error) {
+    return (
+      <main className="container mx-auto p-4 max-w-md min-h-screen flex flex-col items-center justify-center text-center gap-2">
+        <p className="text-lg font-medium">Не удалось войти</p>
+        <p className="text-sm text-muted-foreground">{error}</p>
+      </main>
     );
   }
 

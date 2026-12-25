@@ -8,8 +8,8 @@
  *
  * 🟢 You can import this file directly.
  */
-export type * from './models/User.js'
-export type * from './models/Game.js'
-export type * from './models/Participant.js'
-export type * from './models/Exclusion.js'
-export type * from './commonInputTypes.js'
+export type * from './models/User.ts'
+export type * from './models/Game.ts'
+export type * from './models/Participant.ts'
+export type * from './models/Exclusion.ts'
+export type * from './commonInputTypes.ts'

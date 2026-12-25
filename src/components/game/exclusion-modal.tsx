@@ -1,12 +1,13 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState } from 'react';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { Participant, Exclusion } from '@/app/generated/prisma/client';
+import type { Exclusion } from '@/app/generated/prisma/client';
+import type { LobbyParticipant } from '@/lib/game-access';
 import { addExclusion, removeExclusion, getExclusions } from '@/app/actions/exclusion';
 import { useTelegram } from '@/components/providers/telegram-provider';
 import { toast } from 'sonner';
@@ -14,8 +15,8 @@ import { Trash2, Loader2, Plus, Ban } from 'lucide-react';
 
 interface ExclusionModalProps {
   gameId: string;
-  participant: Participant;
-  allParticipants: Participant[];
+  participant: LobbyParticipant;
+  allParticipants: LobbyParticipant[];
   trigger?: React.ReactNode;
 }
 
@@ -38,8 +39,6 @@ export function ExclusionModal({ gameId, participant, allParticipants, trigger }
       setIsLoading(false);
     });
   }
-
-  useEffect(() => {}, []);
 
   const handleAdd = async () => {
     if (!webApp?.initData || !selectedParticipantId) return;

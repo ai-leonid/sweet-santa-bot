@@ -3,7 +3,7 @@
 import { createContext, useContext, useEffect, useState, ReactNode } from 'react';
 type TelegramWebApp = typeof import('@twa-dev/sdk').default;
 import { getCurrentUser } from '@/app/actions/auth';
-import { User } from '@/app/generated/prisma/client';
+import type { User } from '@/app/generated/prisma/client';
 
 interface TelegramContextType {
   user: User | null;

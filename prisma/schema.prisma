@@ -66,6 +66,7 @@ model Participant {
   exclusionsWho  Exclusion[] @relation("ExclusionWho")
   exclusionsWhom Exclusion[] @relation("ExclusionWhom")
 
+  @@unique([gameId, userId])
   @@map("participants")
 }
 

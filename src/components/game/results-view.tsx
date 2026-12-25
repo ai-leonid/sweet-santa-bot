@@ -2,7 +2,7 @@
 
 import { useState } from 'react';
 import { Button } from '@/components/ui/button';
-import { Participant } from '@/app/generated/prisma/client';
+import type { LobbyParticipant } from '@/lib/game-access';
 import { getParticipantResult } from '@/app/actions/draw';
 import { useTelegram } from '@/components/providers/telegram-provider';
 import { Eye, EyeOff, Gift, Loader2 } from 'lucide-react';
@@ -10,7 +10,7 @@ import { toast } from 'sonner';
 
 interface ResultsViewProps {
   gameId: string;
-  participant: Participant;
+  participant: LobbyParticipant;
 }
 
 export function ResultsView({ gameId, participant }: ResultsViewProps) {

@@ -2,7 +2,14 @@
 
 import { prisma } from '@/lib/prisma';
 import { getCurrentUser } from './auth';
-import { Game, Participant, GameStatus } from '@/app/generated/prisma/client';
+import type { Game } from '@/app/generated/prisma/client';
+import {
+  resolveJoinAction,
+  toLobbyGame,
+  type LobbyGame,
+  type LobbyParticipant,
+} from '@/lib/game-access';
+import { parseId, parseInviteCode, parseOfflineName, parseTitle } from '@/lib/validation';
 import { randomBytes } from 'crypto';
 
 // Helper to generate a unique short invite code
@@ -22,6 +29,11 @@ export async function createGame(initData: string, title: string): Promise<Creat
     return { success: false, error: 'Unauthorized' };
   }
 
+  const parsedTitle = parseTitle(title);
+  if (!parsedTitle.ok) {
+    return { success: false, error: parsedTitle.error };
+  }
+
   try {
     const inviteCode = generateInviteCode();
     
@@ -30,7 +42,7 @@ export async function createGame(initData: string, title: string): Promise<Creat
     
     const game = await prisma.game.create({
       data: {
-        title,
+        title: parsedTitle.value,
         creatorId: auth.user.id,
         inviteCode,
         status: 'DRAFT',
@@ -92,9 +104,30 @@ export async function getUserGames(initData: string): Promise<GetGamesResult> {
 export type JoinGameResult = {
   success: boolean;
   game?: Game;
-  participant?: Participant;
+  participant?: LobbyParticipant;
   error?: string;
 };
+
+function toJoinParticipant(participant: {
+  id: string;
+  gameId: string;
+  userId: string | null;
+  name: string;
+  isOffline: boolean;
+}): LobbyParticipant {
+  return {
+    id: participant.id,
+    gameId: participant.gameId,
+    userId: participant.userId,
+    name: participant.name,
+    isOffline: participant.isOffline,
+  };
+}
+
+function toJoinGame(game: Game & { participants?: unknown }): Game {
+  const { participants: _participants, ...publicGame } = game;
+  return publicGame;
+}
 
 export async function joinGame(initData: string, inviteCode: string): Promise<JoinGameResult> {
   const auth = await getCurrentUser(initData);
@@ -102,36 +135,96 @@ export async function joinGame(initData: string, inviteCode: string): Promise<Jo
     return { success: false, error: 'Unauthorized' };
   }
 
+  const actorId = auth.user.id;
+  const actorName = auth.user.firstName || auth.user.username || 'Player';
+  const parsedCode = parseInviteCode(inviteCode);
+  if (!parsedCode.ok) {
+    return { success: false, error: parsedCode.error };
+  }
+
   try {
     const game = await prisma.game.findUnique({
-      where: { inviteCode },
-      include: { participants: true }
+      where: { inviteCode: parsedCode.value },
+      include: { participants: true },
     });
 
     if (!game) {
       return { success: false, error: 'Game not found' };
     }
 
-    if (game.status !== 'DRAFT') {
-        return { success: false, error: 'Game already started or completed' };
-    }
-
-    // Check if already joined
-    const existingParticipant = game.participants.find(p => p.userId === auth.user!.id);
-    if (existingParticipant) {
-      return { success: true, game, participant: existingParticipant }; // Already joined, treat as success
-    }
-
-    const participant = await prisma.participant.create({
-      data: {
-        gameId: game.id,
-        userId: auth.user.id,
-        name: auth.user.firstName || auth.user.username || 'Player',
-        isOffline: false
-      }
+    const existingParticipant = game.participants.find((p) => p.userId === actorId);
+    const action = resolveJoinAction({
+      isExistingParticipant: Boolean(existingParticipant),
+      status: game.status,
     });
 
-    return { success: true, game, participant };
+    if (action === 'return-existing' && existingParticipant) {
+      return {
+        success: true,
+        game: toJoinGame(game),
+        participant: toJoinParticipant(existingParticipant),
+      };
+    }
+
+    if (action === 'reject-started') {
+      return { success: false, error: 'Game already started or completed' };
+    }
+
+    try {
+      const participant = await prisma.$transaction(async (tx) => {
+        const fresh = await tx.game.findUnique({
+          where: { id: game.id },
+          include: { participants: true },
+        });
+        if (!fresh || fresh.status !== 'DRAFT') {
+          throw new Error('NOT_DRAFT');
+        }
+
+        const already = fresh.participants.find((p) => p.userId === actorId);
+        if (already) return already;
+
+        return tx.participant.create({
+          data: {
+            gameId: fresh.id,
+            userId: actorId,
+            name: actorName,
+            isOffline: false,
+          },
+        });
+      });
+
+      return {
+        success: true,
+        game: toJoinGame(game),
+        participant: toJoinParticipant(participant),
+      };
+    } catch (error) {
+      if (error instanceof Error && error.message === 'NOT_DRAFT') {
+        return { success: false, error: 'Game already started or completed' };
+      }
+
+      const isUniqueConflict =
+        typeof error === 'object' &&
+        error !== null &&
+        'code' in error &&
+        error.code === 'P2002';
+
+      if (!isUniqueConflict) {
+        throw error;
+      }
+
+      const raced = await prisma.participant.findFirst({
+        where: { gameId: game.id, userId: actorId },
+      });
+      if (!raced) {
+        return { success: false, error: 'Failed to join game' };
+      }
+      return {
+        success: true,
+        game: toJoinGame(game),
+        participant: toJoinParticipant(raced),
+      };
+    }
   } catch (error) {
     console.error('Join game error:', error);
     return { success: false, error: 'Failed to join game' };
@@ -140,48 +233,54 @@ export async function joinGame(initData: string, inviteCode: string): Promise<Jo
 
 export type GetGameDetailsResult = {
   success: boolean;
-  game?: Game & { participants: Participant[] };
+  game?: LobbyGame;
   error?: string;
   isCreator?: boolean;
 };
 
 export async function getGameDetails(initData: string, gameId: string): Promise<GetGameDetailsResult> {
-    const auth = await getCurrentUser(initData);
-    if (!auth.success || !auth.user) {
-        return { success: false, error: 'Unauthorized' };
+  const auth = await getCurrentUser(initData);
+  if (!auth.success || !auth.user) {
+    return { success: false, error: 'Unauthorized' };
+  }
+
+  const parsedGameId = parseId(gameId);
+  if (!parsedGameId.ok) {
+    return { success: false, error: parsedGameId.error };
+  }
+
+  try {
+    const game = await prisma.game.findUnique({
+      where: { id: parsedGameId.value },
+      include: {
+        participants: {
+          orderBy: { name: 'asc' },
+        },
+      },
+    });
+
+    if (!game) {
+      return { success: false, error: 'Game not found' };
     }
 
-    try {
-        const game = await prisma.game.findUnique({
-            where: { id: gameId },
-            include: {
-                participants: {
-                    orderBy: {
-                        name: 'asc'
-                    }
-                }
-            }
-        });
-
-        if (!game) {
-            return { success: false, error: 'Game not found' };
-        }
-
-        // Check if user is participant
-        const isParticipant = game.participants.some(p => p.userId === auth.user!.id);
-        if (!isParticipant) {
-            return { success: false, error: 'You are not a participant of this game' };
-        }
-
-        return { 
-            success: true, 
-            game, 
-            isCreator: game.creatorId === auth.user.id 
-        };
-    } catch (error) {
-        console.error('Get game details error:', error);
-        return { success: false, error: 'Failed to fetch game details' };
+    const isParticipant = game.participants.some((p) => p.userId === auth.user!.id);
+    if (!isParticipant) {
+      return { success: false, error: 'You are not a participant of this game' };
     }
+
+    return {
+      success: true,
+      game: toLobbyGame({
+        game,
+        participants: game.participants,
+        actorUserId: auth.user.id,
+      }),
+      isCreator: game.creatorId === auth.user.id,
+    };
+  } catch (error) {
+    console.error('Get game details error:', error);
+    return { success: false, error: 'Failed to fetch game details' };
+  }
 }
 
 export async function addOfflineParticipant(initData: string, gameId: string, name: string) {
@@ -190,9 +289,18 @@ export async function addOfflineParticipant(initData: string, gameId: string, na
         return { success: false, error: 'Unauthorized' };
     }
 
+    const parsedGameId = parseId(gameId);
+    if (!parsedGameId.ok) {
+        return { success: false, error: parsedGameId.error };
+    }
+    const parsedName = parseOfflineName(name);
+    if (!parsedName.ok) {
+        return { success: false, error: parsedName.error };
+    }
+
     try {
         const game = await prisma.game.findUnique({
-            where: { id: gameId },
+            where: { id: parsedGameId.value },
         });
 
         if (!game) {
@@ -209,8 +317,8 @@ export async function addOfflineParticipant(initData: string, gameId: string, na
 
         const participant = await prisma.participant.create({
             data: {
-                gameId,
-                name,
+                gameId: parsedGameId.value,
+                name: parsedName.value,
                 isOffline: true,
                 // userId is null for offline participants
             }

@@ -13,15 +13,19 @@
 
 - Проверка подписи: [`src/lib/telegram-auth.ts`](../src/lib/telegram-auth.ts).
 - Поиск/создание пользователя: [`src/app/actions/auth.ts`](../src/app/actions/auth.ts).
-- `ALLOW_DEV_NO_TELEGRAM_AUTH` только для локальной разработки. В проде выключен.
+- `ALLOW_DEV_NO_TELEGRAM_AUTH` обходит подпись только при `NODE_ENV === 'development'`. В проде флаг не действует.
+- После успешной подписи проверяется свежесть `auth_date` (не старше 86400 секунд). Hash сравнивается через `timingSafeEqual`.
 
 ## Access rules
 
 - Игру видит только участник.
 - Добавлять оффлайн-игроков и запускать жеребьевку может только создатель, статус `DRAFT`.
-- Стоп-лист: создатель для любого участника, обычный игрок - только для себя. После старта менять нельзя.
-- Результат: свой участник, либо создатель для оффлайн-игрока.
-- Join только в `DRAFT`. Минимум 3 участника на жеребьевку. Участник не может дарить сам себе.
+- Стоп-лист меняет только создатель. Обычный игрок свой список больше не правит. После старта менять нельзя.
+- Результат: свой участник, либо создатель для оффлайн-игрока. `getParticipantResult` сверяет `participant.gameId`.
+- Новый участник входит только в `DRAFT`. Уже вступивший по invite открывает игру и после `COMPLETED`. Минимум 3 участника на жеребьевку. Участник не может дарить сам себе.
+- Жеребьевка ищет любую валидную перестановку. Стоп-лист никогда не нарушается. Статус после жеребьевки `COMPLETED`.
+- `getGameDetails` не отдает `receiverId` никому. `inviteCode` только создателю в `DRAFT`, иначе `null`.
+- Входные title, имена и id проверяются через `src/lib/validation.ts`.
 
 ## Prisma
 
@@ -38,5 +42,8 @@ src/app/actions/exclusion.ts   # стоп-лист
 src/app/actions/draw.ts        # runDraw, getParticipantResult
 src/lib/telegram-auth.ts
 src/lib/prisma.ts
+src/lib/draw-assignment.ts
+src/lib/game-access.ts
+src/lib/validation.ts
 prisma/schema.prisma
 ```

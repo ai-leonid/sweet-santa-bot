@@ -2,7 +2,9 @@
 
 import { prisma } from '@/lib/prisma';
 import { getCurrentUser } from './auth';
-import { Exclusion } from '@/app/generated/prisma/client';
+import type { Exclusion } from '@/app/generated/prisma/client';
+import { canManageExclusions } from '@/lib/game-access';
+import { parseId } from '@/lib/validation';
 
 export type AddExclusionResult = {
   success: boolean;
@@ -23,13 +25,26 @@ export async function addExclusion(
     return { success: false, error: 'Unauthorized' };
   }
 
-  if (whoId === whomId) {
+  const parsedGameId = parseId(gameId);
+  if (!parsedGameId.ok) {
+    return { success: false, error: parsedGameId.error };
+  }
+  const parsedWhoId = parseId(whoId);
+  if (!parsedWhoId.ok) {
+    return { success: false, error: parsedWhoId.error };
+  }
+  const parsedWhomId = parseId(whomId);
+  if (!parsedWhomId.ok) {
+    return { success: false, error: parsedWhomId.error };
+  }
+
+  if (parsedWhoId.value === parsedWhomId.value) {
       return { success: false, error: 'Cannot exclude yourself' };
   }
 
   try {
     const game = await prisma.game.findUnique({
-      where: { id: gameId },
+      where: { id: parsedGameId.value },
       include: { participants: true }
     });
 
@@ -42,29 +57,24 @@ export async function addExclusion(
     }
 
     // Verify participants exist in this game
-    const who = game.participants.find(p => p.id === whoId);
-    const whom = game.participants.find(p => p.id === whomId);
+    const who = game.participants.find(p => p.id === parsedWhoId.value);
+    const whom = game.participants.find(p => p.id === parsedWhomId.value);
 
     if (!who || !whom) {
         return { success: false, error: 'Participants not found in this game' };
     }
 
-    // Permission check:
-    // User can add exclusion for themselves (who.userId === auth.user.id)
-    // Creator can add exclusion for anyone (game.creatorId === auth.user.id)
     const isCreator = game.creatorId === auth.user.id;
-    const isSelf = who.userId === auth.user.id;
-
-    if (!isCreator && !isSelf) {
-        return { success: false, error: 'Permission denied' };
+    if (!canManageExclusions(isCreator)) {
+      return { success: false, error: 'Permission denied' };
     }
 
     // Check if exclusion already exists
     const existing = await prisma.exclusion.findFirst({
         where: {
-            gameId,
-            whoId,
-            whomId
+            gameId: parsedGameId.value,
+            whoId: parsedWhoId.value,
+            whomId: parsedWhomId.value
         }
     });
 
@@ -75,9 +85,9 @@ export async function addExclusion(
     // Create exclusion
     const exclusion = await prisma.exclusion.create({
       data: {
-        gameId,
-        whoId,
-        whomId
+        gameId: parsedGameId.value,
+        whoId: parsedWhoId.value,
+        whomId: parsedWhomId.value
       }
     });
 
@@ -87,18 +97,18 @@ export async function addExclusion(
         // Check if reverse exists
         const reverseExisting = await prisma.exclusion.findFirst({
             where: {
-                gameId,
-                whoId: whomId,
-                whomId: whoId
+                gameId: parsedGameId.value,
+                whoId: parsedWhomId.value,
+                whomId: parsedWhoId.value
             }
         });
 
         if (!reverseExisting) {
             mutualExclusion = await prisma.exclusion.create({
                 data: {
-                    gameId,
-                    whoId: whomId,
-                    whomId: whoId
+                    gameId: parsedGameId.value,
+                    whoId: parsedWhomId.value,
+                    whomId: parsedWhoId.value
                 }
             });
         }
@@ -121,10 +131,15 @@ export async function removeExclusion(initData: string, exclusionId: string): Pr
     if (!auth.success || !auth.user) {
       return { success: false, error: 'Unauthorized' };
     }
+
+    const parsedExclusionId = parseId(exclusionId);
+    if (!parsedExclusionId.ok) {
+      return { success: false, error: parsedExclusionId.error };
+    }
   
     try {
       const exclusion = await prisma.exclusion.findUnique({
-        where: { id: exclusionId },
+        where: { id: parsedExclusionId.value },
         include: { game: true, who: true }
       });
   
@@ -137,14 +152,12 @@ export async function removeExclusion(initData: string, exclusionId: string): Pr
     }
   
       const isCreator = exclusion.game.creatorId === auth.user.id;
-      const isSelf = exclusion.who.userId === auth.user.id;
-  
-      if (!isCreator && !isSelf) {
+      if (!canManageExclusions(isCreator)) {
           return { success: false, error: 'Permission denied' };
       }
   
       await prisma.exclusion.delete({
-        where: { id: exclusionId }
+        where: { id: parsedExclusionId.value }
       });
   
       return { success: true };
@@ -166,26 +179,34 @@ export async function getExclusions(initData: string, gameId: string, participan
         return { success: false, error: 'Unauthorized' };
     }
 
+    const parsedGameId = parseId(gameId);
+    if (!parsedGameId.ok) {
+        return { success: false, error: parsedGameId.error };
+    }
+    const parsedParticipantId = parseId(participantId);
+    if (!parsedParticipantId.ok) {
+        return { success: false, error: parsedParticipantId.error };
+    }
+
     try {
-        const game = await prisma.game.findUnique({ where: { id: gameId } });
+        const game = await prisma.game.findUnique({ where: { id: parsedGameId.value } });
         if (!game) return { success: false, error: 'Game not found' };
 
-        // Permission check: Creator or Self
-        // We need to know if participantId belongs to auth.user
-        const participant = await prisma.participant.findUnique({ where: { id: participantId } });
+        const participant = await prisma.participant.findUnique({ where: { id: parsedParticipantId.value } });
         if (!participant) return { success: false, error: 'Participant not found' };
 
+        if (participant.gameId !== parsedGameId.value) {
+          return { success: false, error: 'Participant not found' };
+        }
         const isCreator = game.creatorId === auth.user.id;
-        const isSelf = participant.userId === auth.user.id;
-
-        if (!isCreator && !isSelf) {
-            return { success: false, error: 'Permission denied' };
+        if (!canManageExclusions(isCreator)) {
+          return { success: false, error: 'Permission denied' };
         }
 
         const exclusions = await prisma.exclusion.findMany({
             where: {
-                gameId,
-                whoId: participantId
+                gameId: parsedGameId.value,
+                whoId: parsedParticipantId.value
             },
             include: {
                 whom: {

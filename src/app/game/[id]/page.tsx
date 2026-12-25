@@ -5,7 +5,7 @@ import { useParams, useRouter } from 'next/navigation';
 import { useTelegram } from '@/components/providers/telegram-provider';
 import { getGameDetails } from '@/app/actions/game';
 import { runDraw } from '@/app/actions/draw';
-import { Game, Participant } from '@/app/generated/prisma/client';
+import type { LobbyGame } from '@/lib/game-access';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
@@ -21,7 +21,7 @@ export default function GameLobbyPage() {
   const router = useRouter();
   const { webApp, user: telegramUser } = useTelegram();
 
-  const [game, setGame] = useState<Game & { participants: Participant[] } | null>(null);
+  const [game, setGame] = useState<LobbyGame | null>(null);
   const [isCreator, setIsCreator] = useState(false);
   const [isLoading, setIsLoading] = useState(true);
   const [isDrawLoading, setIsDrawLoading] = useState(false);
@@ -47,22 +47,24 @@ export default function GameLobbyPage() {
   }, [webApp, gameId]);
 
   useEffect(() => {
-    if (webApp) {
-        webApp.BackButton.show();
-        webApp.BackButton.onClick(() => router.push('/'));
+    if (!webApp) {
+      loadGame();
+      return;
     }
+
+    const onBack = () => router.push('/');
+    webApp.BackButton.show();
+    webApp.BackButton.onClick(onBack);
     loadGame();
 
     return () => {
-        if (webApp) {
-            webApp.BackButton.hide();
-            webApp.BackButton.offClick(() => router.push('/'));
-        }
-    }
+      webApp.BackButton.hide();
+      webApp.BackButton.offClick(onBack);
+    };
   }, [webApp, loadGame, router]);
 
   const handleShare = () => {
-    if (!game) return;
+    if (!game?.inviteCode) return;
     const botNameRaw = process.env.NEXT_PUBLIC_TELEGRAM_BOT_NAME?.trim();
     // если в Docker ARG осталось имя переменной, не кладем его в ссылку
     const botName = !botNameRaw || botNameRaw === 'NEXT_PUBLIC_TELEGRAM_BOT_NAME'
