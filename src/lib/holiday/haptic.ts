@@ -13,7 +13,8 @@ export function canUseHapticFeedback(webApp: HapticHost | undefined): boolean {
   return true;
 }
 
-export function playSuccessHaptic(webApp: HapticHost | undefined): boolean {
+export function playSuccessHaptic(webApp: HapticHost | undefined, enabled = true): boolean {
+  if (!enabled) return false;
   if (!canUseHapticFeedback(webApp)) return false;
   try {
     webApp?.HapticFeedback?.notificationOccurred?.('success');

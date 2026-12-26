@@ -15,7 +15,7 @@ src/
 │   ├── layout.tsx              # root layout + TelegramProvider + HolidayProvider + Toaster
 │   ├── page.tsx                # список игр, создание, join по startParam
 │   ├── game/[id]/page.tsx      # лобби / результаты игры
-│   ├── actions/                # Server Actions: auth, game, exclusion, draw
+│   ├── actions/                # Server Actions: auth, game, exclusion, draw, holiday
 │   ├── generated/prisma/       # Prisma client (не править руками)
 │   └── globals.css
 ├── components/
@@ -26,7 +26,7 @@ src/
 └── lib/
     ├── prisma.ts
     ├── telegram-auth.ts
-    ├── holiday/                # календарь, motion, елка, жеребьевка, подарок, секреты, прогресс и каталог пасхалок
+    ├── holiday/                # календарь, motion, елка, жеребьевка, подарок, секреты, прогресс, звук и награды
     └── utils.ts                # cn()
 
 prisma/
@@ -40,6 +40,7 @@ prisma/
 - **Game** - комната жеребьевки: `DRAFT`, после жеребьевки `COMPLETED`. `inviteCode` для deep-link. `archivedAt` ставит создатель после жеребьевки, список у всех участников делится на активные и архив
 - **Participant** - участник игры. `userId = null` и `isOffline = true` для оффлайн-игрока. `receiverId` - кому дарит этот участник. Unique `(gameId, userId)`
 - **Exclusion** - стоп-лист: `who` не дарит `whom`. Unique `(whoId, whomId)`. Меняет только создатель
+- **HolidayProgress** - косметический прогресс секретов на пользователя и сезон. Не связан с парами, приглашениями и конкретными играми
 
 Создатель игры автоматически становится участником. Приглашение: `https://t.me/<bot>?startapp=<inviteCode>`. Telegram передает `start_param` в `initDataUnsafe`.
 

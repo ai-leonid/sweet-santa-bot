@@ -164,3 +164,58 @@ export function markRareDate(
     lastRareDates: { ...progress.lastRareDates, [id]: date },
   };
 }
+
+export function markCelebration(progress: HolidayProgress, date: string): HolidayProgress {
+  if (!isDateKey(date)) return progress;
+  return { ...progress, lastCelebrationDate: date };
+}
+
+function laterDate(left: string | null, right: string | null): string | null {
+  if (!left) return right;
+  if (!right) return left;
+  return left >= right ? left : right;
+}
+
+export function mergeHolidayProgress(local: HolidayProgress, remote: HolidayProgress): HolidayProgress {
+  const found: SecretId[] = [];
+  for (const id of [...local.found, ...remote.found]) {
+    if (isSecretId(id) && !found.includes(id)) found.push(id);
+  }
+
+  const lastRareDates: Partial<Record<SecretId, string>> = { ...local.lastRareDates };
+  for (const [key, date] of Object.entries(remote.lastRareDates)) {
+    if (!isSecretId(key) || !isDateKey(date)) continue;
+    lastRareDates[key] = laterDate(lastRareDates[key] ?? null, date) ?? date;
+  }
+
+  return sanitizeProgress({
+    version: 1,
+    found,
+    mandarins: Math.max(local.mandarins, remote.mandarins),
+    lastCelebrationDate: laterDate(local.lastCelebrationDate, remote.lastCelebrationDate),
+    lastRareDates,
+  });
+}
+
+export type HolidaySyncPayload = {
+  found: SecretId[];
+  mandarins: number;
+};
+
+export function toHolidaySyncPayload(progress: HolidayProgress): HolidaySyncPayload {
+  const clean = sanitizeProgress(progress);
+  return { found: clean.found, mandarins: clean.mandarins };
+}
+
+export function parseHolidaySyncPayload(raw: unknown): HolidaySyncPayload | null {
+  if (!raw || typeof raw !== 'object') return null;
+  const value = raw as Record<string, unknown>;
+  const clean = sanitizeProgress({
+    version: 1,
+    found: value.found,
+    mandarins: value.mandarins,
+    lastCelebrationDate: null,
+    lastRareDates: {},
+  });
+  return { found: clean.found, mandarins: clean.mandarins };
+}

@@ -112,6 +112,7 @@ export function LobbyTree({
   const { tapSecret, secrets, resolvedMotion } = useHoliday();
   const treeTap = useHolidayTap();
   const disco = secrets.overlay?.id === 'disco';
+  const discoLive = disco && resolvedMotion === 'full';
 
   return (
     <div className={styles.wrap}>
@@ -121,6 +122,23 @@ export function LobbyTree({
           hasStar={treeState.hasStar}
           hasGifts={treeState.hasGifts}
         />
+        {disco ? (
+          <div className={`${styles.discoShow} ${discoLive ? styles.discoLive : ''}`} aria-hidden="true">
+            <i className={styles.discoStage} />
+            <i className={styles.discoGlow} />
+            <i className={`${styles.discoBeam} ${styles.discoBeamA}`} />
+            <i className={`${styles.discoBeam} ${styles.discoBeamB}`} />
+            <i className={`${styles.discoBeam} ${styles.discoBeamC}`} />
+            <i className={`${styles.discoBeam} ${styles.discoBeamD}`} />
+            <i className={styles.discoBall} />
+            <i className={`${styles.discoSpark} ${styles.discoSparkA}`} />
+            <i className={`${styles.discoSpark} ${styles.discoSparkB}`} />
+            <i className={`${styles.discoSpark} ${styles.discoSparkC}`} />
+            <i className={`${styles.discoSpark} ${styles.discoSparkD}`} />
+            <i className={`${styles.discoSpark} ${styles.discoSparkE}`} />
+            <i className={`${styles.discoSpark} ${styles.discoSparkF}`} />
+          </div>
+        ) : null}
         <button
           type="button"
           className={styles.treeBtn}
@@ -139,6 +157,7 @@ export function LobbyTree({
                 styles.toy,
                 selectedId === participant.id && styles.toySelected,
                 newIdSet.has(participant.id) && styles.toyNew,
+                discoLive && styles.toyDisco,
               )}
               style={{
                 left: slot.left,

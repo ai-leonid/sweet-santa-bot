@@ -12,6 +12,7 @@ import { Loader2, Plus } from 'lucide-react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { AppSettings } from '@/components/holiday/app-settings';
+import { AchievementsDialog } from '@/components/holiday/achievements-dialog';
 import { useHolidayTap } from '@/components/holiday/holiday-tap';
 import { HolidayDecor } from '@/components/holiday/holiday-decor';
 import { HomeHeader } from '@/components/holiday/home-header';
@@ -229,6 +230,8 @@ export default function Home() {
           </Button>
         </div>
       )}
+
+      <AchievementsDialog />
 
       <footer className="mt-auto pt-4 text-center">
         <button

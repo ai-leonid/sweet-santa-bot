@@ -12,7 +12,34 @@ import {
 } from 'react';
 import { SecretScene } from '@/components/holiday/secret-scene';
 import { useTelegram } from '@/components/providers/telegram-provider';
-import { localDateKey, readProgress, writeProgress, type HolidayProgress } from '@/lib/holiday/progress';
+import { getHolidayProgress, saveHolidayProgress } from '@/app/actions/holiday';
+import {
+  getCalendarScene,
+  getHolidaySeason,
+  getSeasonDecor,
+  type SeasonDecor,
+} from '@/lib/holiday/calendar';
+import {
+  localDateKey,
+  mergeHolidayProgress,
+  readProgress,
+  toHolidaySyncPayload,
+  writeProgress,
+  type HolidayProgress,
+} from '@/lib/holiday/progress';
+import {
+  DEFAULT_SOUND_PREFS,
+  playHolidaySfx,
+  readSoundPreference,
+  sfxForSecretOverlay,
+  stopHolidayAudio,
+  stopHolidaySfx,
+  stopHolidaySfxKind,
+  syncHolidayMusic,
+  writeSoundPreference,
+  type HolidaySfx,
+  type SoundPrefs,
+} from '@/lib/holiday/sound';
 import {
   createSecretsEngine,
   openSceneBlockers,
@@ -47,6 +74,17 @@ type HolidayContextValue = {
   closeSecretOverlay: () => void;
   tapSecret: (target: SecretTapTarget, participantCount?: number) => void;
   noteCreatedTitle: (title: string) => void;
+  seasonDecor: SeasonDecor;
+  soundPrefs: SoundPrefs;
+  setSoundPreference: (prefs: SoundPrefs) => void;
+  playSfx: (kind: HolidaySfx) => void;
+};
+
+const DEFAULT_SEASON_DECOR: SeasonDecor = {
+  autoSnow: true,
+  goldLights: false,
+  lightsIgnite: false,
+  christmasStar: false,
 };
 
 const emptySecrets = createSecretsEngine();
@@ -65,6 +103,10 @@ const HolidayContext = createContext<HolidayContextValue>({
   closeSecretOverlay: () => {},
   tapSecret: () => {},
   noteCreatedTitle: () => {},
+  seasonDecor: DEFAULT_SEASON_DECOR,
+  soundPrefs: DEFAULT_SOUND_PREFS,
+  setSoundPreference: () => {},
+  playSfx: () => {},
 });
 
 export const useHoliday = () => useContext(HolidayContext);
@@ -110,6 +152,8 @@ export function HolidayProvider({ children }: { children: ReactNode }) {
   const [prefersReducedMotion, setPrefersReducedMotion] = useState(false);
   const [isVisible, setIsVisible] = useState(true);
   const [secrets, setSecrets] = useState<SecretsEngineState>(createSecretsEngine);
+  const [seasonDecor, setSeasonDecor] = useState<SeasonDecor>(DEFAULT_SEASON_DECOR);
+  const [soundPrefs, setSoundPrefs] = useState<SoundPrefs>(DEFAULT_SOUND_PREFS);
   const userId = user?.id ?? null;
   const secretsRef = useRef(secrets);
   const pageBlockersRef = useRef<Partial<SceneBlockers>>({});
@@ -188,11 +232,13 @@ export function HolidayProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     // сначала сбрасываем прошлые настройки в памяти, потом читаем выбор текущего пользователя
     setMotionPreferenceState('full');
+    setSoundPrefs(DEFAULT_SOUND_PREFS);
     setSettingsReady(false);
     randomStartedRef.current = false;
     cookieStartedRef.current = false;
     pageBlockersRef.current = {};
     setSecrets(createSecretsEngine());
+    stopHolidayAudio();
 
     if (isLoading) return;
 
@@ -208,6 +254,7 @@ export function HolidayProvider({ children }: { children: ReactNode }) {
     }
 
     setMotionPreferenceState(readMotionPreference(userId, getBrowserStorage()));
+    setSoundPrefs(readSoundPreference(userId, getBrowserStorage()));
     commitSecrets({
       type: 'auth',
       userId,
@@ -289,6 +336,21 @@ export function HolidayProvider({ children }: { children: ReactNode }) {
         cookieStartedRef.current = true;
         commitSecrets({ type: 'schedule-cookie', now, roll: Math.random() });
       }
+
+      const today = new Date();
+      const scene = getCalendarScene(today);
+      if (
+        current.userId
+        && scene
+        && current.progress.lastCelebrationDate !== localDateKey(today)
+      ) {
+        commitSecrets({
+          type: 'calendar-scene',
+          now,
+          kind: scene,
+          dateKey: localDateKey(today),
+        });
+      }
     }, 250);
 
     return () => {
@@ -319,7 +381,8 @@ export function HolidayProvider({ children }: { children: ReactNode }) {
 
   const collectSecret = useCallback((appearanceId?: string) => {
     commitSecrets({ type: 'collect', now: Date.now(), appearanceId });
-  }, [commitSecrets]);
+    playHolidaySfx('bell', soundPrefs, isVisible);
+  }, [commitSecrets, isVisible, soundPrefs]);
 
   const closeSecretOverlay = useCallback(() => {
     commitSecrets({ type: 'close-overlay', now: Date.now() });
@@ -327,11 +390,87 @@ export function HolidayProvider({ children }: { children: ReactNode }) {
 
   const tapSecret = useCallback((target: SecretTapTarget, participantCount?: number) => {
     commitSecrets({ type: 'tap-secret', now: Date.now(), target, participantCount });
-  }, [commitSecrets]);
+    if (target === 'santa') playHolidaySfx('laugh', soundPrefs, isVisible);
+  }, [commitSecrets, isVisible, soundPrefs]);
 
   const noteCreatedTitle = useCallback((title: string) => {
     commitSecrets({ type: 'created-title', now: Date.now(), title });
   }, [commitSecrets]);
+
+  const setSoundPreference = useCallback((prefs: SoundPrefs) => {
+    setSoundPrefs(prefs);
+    if (!userId) return;
+    writeSoundPreference(userId, prefs, getBrowserStorage());
+    if (!prefs.sfx) stopHolidaySfx();
+    syncHolidayMusic(prefs, isVisible);
+  }, [isVisible, userId]);
+
+  const playSfx = useCallback((kind: HolidaySfx) => {
+    playHolidaySfx(kind, soundPrefs, isVisible);
+  }, [isVisible, soundPrefs]);
+
+  useEffect(() => {
+    const refreshSeason = () => setSeasonDecor(getSeasonDecor(new Date()));
+    refreshSeason();
+    const onVisible = () => {
+      if (document.visibilityState === 'visible') refreshSeason();
+    };
+    document.addEventListener('visibilitychange', onVisible);
+    return () => document.removeEventListener('visibilitychange', onVisible);
+  }, [secrets.progress.lastCelebrationDate]);
+
+  useEffect(() => {
+    if (!settingsReady) return;
+    syncHolidayMusic(soundPrefs, isVisible);
+    if (!isVisible) stopHolidaySfx();
+  }, [isVisible, settingsReady, soundPrefs]);
+
+  useEffect(() => {
+    const kind = sfxForSecretOverlay(secrets.overlay?.id);
+    if (!kind) return;
+    playHolidaySfx(kind, soundPrefs, isVisible);
+    return () => stopHolidaySfxKind(kind);
+  }, [isVisible, secrets.overlay?.id, soundPrefs]);
+
+  useEffect(() => {
+    if (!userId || !webApp?.initData) return;
+    let cancelled = false;
+
+    const pull = async () => {
+      try {
+        const remote = await getHolidayProgress(webApp.initData, getHolidaySeason(new Date()));
+        if (cancelled || !remote.success || !remote.progress) return;
+        const local = readProgress(userId, getBrowserStorage());
+        const merged = mergeHolidayProgress(local, {
+          ...local,
+          found: remote.progress.found,
+          mandarins: remote.progress.mandarins,
+        });
+        writeProgress(userId, merged, getBrowserStorage());
+        commitSecrets({ type: 'sync-progress', now: Date.now(), progress: merged });
+        await saveHolidayProgress(webApp.initData, getHolidaySeason(new Date()), toHolidaySyncPayload(merged));
+      } catch {
+        // синхронизация не должна блокировать игру
+      }
+    };
+
+    void pull();
+    return () => {
+      cancelled = true;
+    };
+  }, [commitSecrets, userId, webApp]);
+
+  useEffect(() => {
+    if (!userId || !webApp?.initData || !settingsReady) return;
+    const timer = window.setTimeout(() => {
+      void saveHolidayProgress(
+        webApp.initData,
+        getHolidaySeason(new Date()),
+        toHolidaySyncPayload(secrets.progress),
+      ).catch(() => {});
+    }, 700);
+    return () => window.clearTimeout(timer);
+  }, [secrets.progress, settingsReady, userId, webApp]);
 
   const value = useMemo(
     () => ({
@@ -348,6 +487,10 @@ export function HolidayProvider({ children }: { children: ReactNode }) {
       closeSecretOverlay,
       tapSecret,
       noteCreatedTitle,
+      seasonDecor,
+      soundPrefs,
+      setSoundPreference,
+      playSfx,
     }),
     [
       closeSecretOverlay,
@@ -357,11 +500,15 @@ export function HolidayProvider({ children }: { children: ReactNode }) {
       colorScheme,
       motionPreference,
       patchSecretsBlockers,
+      playSfx,
       resolvedMotion,
+      seasonDecor,
       secrets,
       setMotionPreference,
       setSecretsPage,
+      setSoundPreference,
       settingsReady,
+      soundPrefs,
     ],
   );
 

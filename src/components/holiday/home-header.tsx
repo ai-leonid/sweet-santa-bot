@@ -6,7 +6,7 @@ import {
   getDayGreeting,
   getHolidayEvent,
   getSeasonLine,
-  greetingForName,
+  greetingForHoliday,
   msUntilNextLocalMidnight,
 } from '@/lib/holiday/calendar';
 import { HOME_GAMES_TITLE } from '@/lib/holiday/copy';
@@ -18,15 +18,25 @@ function NewYearClock() {
   const [label, setLabel] = useState('00:00:00');
 
   useEffect(() => {
+    let timer = 0;
     const tick = () => setLabel(formatClockToMidnight(new Date()));
-    tick();
-    const timer = window.setInterval(tick, 1000);
-    const onVisible = () => {
-      if (document.visibilityState === 'visible') tick();
+    const start = () => {
+      tick();
+      window.clearInterval(timer);
+      timer = window.setInterval(tick, 1000);
     };
+    const stop = () => {
+      window.clearInterval(timer);
+      timer = 0;
+    };
+    const onVisible = () => {
+      if (document.visibilityState === 'visible') start();
+      else stop();
+    };
+    if (document.visibilityState === 'visible') start();
     document.addEventListener('visibilitychange', onVisible);
     return () => {
-      window.clearInterval(timer);
+      stop();
       document.removeEventListener('visibilitychange', onVisible);
     };
   }, []);
@@ -65,7 +75,9 @@ export function HomeHeader({ firstName }: { firstName?: string | null }) {
 
   return (
     <div className="min-w-0 flex-1 space-y-1">
-      <p className="break-words text-lg font-semibold leading-snug">{greetingForName(firstName)}</p>
+      <p className="break-words text-lg font-semibold leading-snug">
+        {now ? greetingForHoliday(now, firstName) : 'Привет, Тайный Санта!'}
+      </p>
       <p className="text-sm text-muted-foreground">{now ? getDayGreeting(now) : 'Пора творить новогодние чудеса!'}</p>
       {isEve ? <NewYearClock /> : null}
       {seasonLine ? <p className="text-sm text-holiday-pine">{seasonLine}</p> : null}

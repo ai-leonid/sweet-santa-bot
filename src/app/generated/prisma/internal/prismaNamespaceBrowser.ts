@@ -54,7 +54,8 @@ export const ModelName = {
   User: 'User',
   Game: 'Game',
   Participant: 'Participant',
-  Exclusion: 'Exclusion'
+  Exclusion: 'Exclusion',
+  HolidayProgress: 'HolidayProgress'
 } as const
 
 export type ModelName = (typeof ModelName)[keyof typeof ModelName]
@@ -118,6 +119,18 @@ export const ExclusionScalarFieldEnum = {
 } as const
 
 export type ExclusionScalarFieldEnum = (typeof ExclusionScalarFieldEnum)[keyof typeof ExclusionScalarFieldEnum]
+
+
+export const HolidayProgressScalarFieldEnum = {
+  id: 'id',
+  userId: 'userId',
+  season: 'season',
+  found: 'found',
+  mandarins: 'mandarins',
+  updatedAt: 'updatedAt'
+} as const
+
+export type HolidayProgressScalarFieldEnum = (typeof HolidayProgressScalarFieldEnum)[keyof typeof HolidayProgressScalarFieldEnum]
 
 
 export const SortOrder = {

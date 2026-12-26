@@ -64,25 +64,28 @@ const FLAKES = [
 const LIGHTS = 9;
 
 export function HolidayDecor() {
-  const { secrets } = useHoliday();
+  const { secrets, seasonDecor, resolvedMotion } = useHoliday();
   const blizzard = secrets.overlay?.id === 'blizzard';
   const aurora = secrets.overlay?.id === 'title' && secrets.overlay.titleKey === 'north-pole';
   const mandarinRain = secrets.overlay?.id === 'title' && secrets.overlay.titleKey === 'mandarin';
+  const showSnow = seasonDecor.autoSnow || blizzard;
 
   return (
     <div className={styles.layer} aria-hidden="true">
       <img className={styles.sprigLeft} src="/holiday/fir-sprig.svg" alt="" width={72} height={48} />
       <img className={styles.sprigRight} src="/holiday/fir-sprig.svg" alt="" width={72} height={48} />
-      <div className={styles.garland}>
+      <div className={`${styles.garland} ${seasonDecor.goldLights ? styles.garlandGold : ''} ${seasonDecor.lightsIgnite && resolvedMotion === 'full' ? styles.garlandIgnite : ''}`}>
         {Array.from({ length: LIGHTS }, (_, index) => (
           <span
             key={index}
-            className={styles.light}
+            className={`${styles.light} ${seasonDecor.goldLights ? styles.lightGold : ''}`}
             style={{ animationDelay: `${index * 0.18}s` }}
           />
         ))}
       </div>
+      {seasonDecor.christmasStar ? <div className={styles.christmasStar}>*</div> : null}
       {aurora ? <div className={styles.aurora} /> : null}
+      {showSnow ? (
       <div className={`${styles.snow} ${blizzard ? styles.snowStorm : ''}`}>
         {blizzard ? <div className={styles.blizzardVeil} /> : null}
         {FLAKES.map((flake, index) => (
@@ -99,6 +102,7 @@ export function HolidayDecor() {
           />
         ))}
       </div>
+      ) : null}
       {mandarinRain ? (
         <div className={styles.mandarinRain}>
           {Array.from({ length: 8 }, (_, index) => (

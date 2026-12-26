@@ -192,6 +192,7 @@ export type UserWhereInput = {
   createdAt?: Prisma.DateTimeFilter<"User"> | Date | string
   createdGames?: Prisma.GameListRelationFilter
   participations?: Prisma.ParticipantListRelationFilter
+  holidayProgress?: Prisma.HolidayProgressListRelationFilter
 }
 
 export type UserOrderByWithRelationInput = {
@@ -203,6 +204,7 @@ export type UserOrderByWithRelationInput = {
   createdAt?: Prisma.SortOrder
   createdGames?: Prisma.GameOrderByRelationAggregateInput
   participations?: Prisma.ParticipantOrderByRelationAggregateInput
+  holidayProgress?: Prisma.HolidayProgressOrderByRelationAggregateInput
 }
 
 export type UserWhereUniqueInput = Prisma.AtLeast<{
@@ -217,6 +219,7 @@ export type UserWhereUniqueInput = Prisma.AtLeast<{
   createdAt?: Prisma.DateTimeFilter<"User"> | Date | string
   createdGames?: Prisma.GameListRelationFilter
   participations?: Prisma.ParticipantListRelationFilter
+  holidayProgress?: Prisma.HolidayProgressListRelationFilter
 }, "id" | "telegramId">
 
 export type UserOrderByWithAggregationInput = {
@@ -252,6 +255,7 @@ export type UserCreateInput = {
   createdAt?: Date | string
   createdGames?: Prisma.GameCreateNestedManyWithoutCreatorInput
   participations?: Prisma.ParticipantCreateNestedManyWithoutUserInput
+  holidayProgress?: Prisma.HolidayProgressCreateNestedManyWithoutUserInput
 }
 
 export type UserUncheckedCreateInput = {
@@ -263,6 +267,7 @@ export type UserUncheckedCreateInput = {
   createdAt?: Date | string
   createdGames?: Prisma.GameUncheckedCreateNestedManyWithoutCreatorInput
   participations?: Prisma.ParticipantUncheckedCreateNestedManyWithoutUserInput
+  holidayProgress?: Prisma.HolidayProgressUncheckedCreateNestedManyWithoutUserInput
 }
 
 export type UserUpdateInput = {
@@ -274,6 +279,7 @@ export type UserUpdateInput = {
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   createdGames?: Prisma.GameUpdateManyWithoutCreatorNestedInput
   participations?: Prisma.ParticipantUpdateManyWithoutUserNestedInput
+  holidayProgress?: Prisma.HolidayProgressUpdateManyWithoutUserNestedInput
 }
 
 export type UserUncheckedUpdateInput = {
@@ -285,6 +291,7 @@ export type UserUncheckedUpdateInput = {
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   createdGames?: Prisma.GameUncheckedUpdateManyWithoutCreatorNestedInput
   participations?: Prisma.ParticipantUncheckedUpdateManyWithoutUserNestedInput
+  holidayProgress?: Prisma.HolidayProgressUncheckedUpdateManyWithoutUserNestedInput
 }
 
 export type UserCreateManyInput = {
@@ -393,6 +400,20 @@ export type UserUpdateOneWithoutParticipationsNestedInput = {
   update?: Prisma.XOR<Prisma.XOR<Prisma.UserUpdateToOneWithWhereWithoutParticipationsInput, Prisma.UserUpdateWithoutParticipationsInput>, Prisma.UserUncheckedUpdateWithoutParticipationsInput>
 }
 
+export type UserCreateNestedOneWithoutHolidayProgressInput = {
+  create?: Prisma.XOR<Prisma.UserCreateWithoutHolidayProgressInput, Prisma.UserUncheckedCreateWithoutHolidayProgressInput>
+  connectOrCreate?: Prisma.UserCreateOrConnectWithoutHolidayProgressInput
+  connect?: Prisma.UserWhereUniqueInput
+}
+
+export type UserUpdateOneRequiredWithoutHolidayProgressNestedInput = {
+  create?: Prisma.XOR<Prisma.UserCreateWithoutHolidayProgressInput, Prisma.UserUncheckedCreateWithoutHolidayProgressInput>
+  connectOrCreate?: Prisma.UserCreateOrConnectWithoutHolidayProgressInput
+  upsert?: Prisma.UserUpsertWithoutHolidayProgressInput
+  connect?: Prisma.UserWhereUniqueInput
+  update?: Prisma.XOR<Prisma.XOR<Prisma.UserUpdateToOneWithWhereWithoutHolidayProgressInput, Prisma.UserUpdateWithoutHolidayProgressInput>, Prisma.UserUncheckedUpdateWithoutHolidayProgressInput>
+}
+
 export type UserCreateWithoutCreatedGamesInput = {
   id?: string
   telegramId: string
@@ -401,6 +422,7 @@ export type UserCreateWithoutCreatedGamesInput = {
   lastName?: string | null
   createdAt?: Date | string
   participations?: Prisma.ParticipantCreateNestedManyWithoutUserInput
+  holidayProgress?: Prisma.HolidayProgressCreateNestedManyWithoutUserInput
 }
 
 export type UserUncheckedCreateWithoutCreatedGamesInput = {
@@ -411,6 +433,7 @@ export type UserUncheckedCreateWithoutCreatedGamesInput = {
   lastName?: string | null
   createdAt?: Date | string
   participations?: Prisma.ParticipantUncheckedCreateNestedManyWithoutUserInput
+  holidayProgress?: Prisma.HolidayProgressUncheckedCreateNestedManyWithoutUserInput
 }
 
 export type UserCreateOrConnectWithoutCreatedGamesInput = {
@@ -437,6 +460,7 @@ export type UserUpdateWithoutCreatedGamesInput = {
   lastName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   participations?: Prisma.ParticipantUpdateManyWithoutUserNestedInput
+  holidayProgress?: Prisma.HolidayProgressUpdateManyWithoutUserNestedInput
 }
 
 export type UserUncheckedUpdateWithoutCreatedGamesInput = {
@@ -447,6 +471,7 @@ export type UserUncheckedUpdateWithoutCreatedGamesInput = {
   lastName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   participations?: Prisma.ParticipantUncheckedUpdateManyWithoutUserNestedInput
+  holidayProgress?: Prisma.HolidayProgressUncheckedUpdateManyWithoutUserNestedInput
 }
 
 export type UserCreateWithoutParticipationsInput = {
@@ -457,6 +482,7 @@ export type UserCreateWithoutParticipationsInput = {
   lastName?: string | null
   createdAt?: Date | string
   createdGames?: Prisma.GameCreateNestedManyWithoutCreatorInput
+  holidayProgress?: Prisma.HolidayProgressCreateNestedManyWithoutUserInput
 }
 
 export type UserUncheckedCreateWithoutParticipationsInput = {
@@ -467,6 +493,7 @@ export type UserUncheckedCreateWithoutParticipationsInput = {
   lastName?: string | null
   createdAt?: Date | string
   createdGames?: Prisma.GameUncheckedCreateNestedManyWithoutCreatorInput
+  holidayProgress?: Prisma.HolidayProgressUncheckedCreateNestedManyWithoutUserInput
 }
 
 export type UserCreateOrConnectWithoutParticipationsInput = {
@@ -493,6 +520,7 @@ export type UserUpdateWithoutParticipationsInput = {
   lastName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   createdGames?: Prisma.GameUpdateManyWithoutCreatorNestedInput
+  holidayProgress?: Prisma.HolidayProgressUpdateManyWithoutUserNestedInput
 }
 
 export type UserUncheckedUpdateWithoutParticipationsInput = {
@@ -503,6 +531,67 @@ export type UserUncheckedUpdateWithoutParticipationsInput = {
   lastName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   createdGames?: Prisma.GameUncheckedUpdateManyWithoutCreatorNestedInput
+  holidayProgress?: Prisma.HolidayProgressUncheckedUpdateManyWithoutUserNestedInput
+}
+
+export type UserCreateWithoutHolidayProgressInput = {
+  id?: string
+  telegramId: string
+  username?: string | null
+  firstName?: string | null
+  lastName?: string | null
+  createdAt?: Date | string
+  createdGames?: Prisma.GameCreateNestedManyWithoutCreatorInput
+  participations?: Prisma.ParticipantCreateNestedManyWithoutUserInput
+}
+
+export type UserUncheckedCreateWithoutHolidayProgressInput = {
+  id?: string
+  telegramId: string
+  username?: string | null
+  firstName?: string | null
+  lastName?: string | null
+  createdAt?: Date | string
+  createdGames?: Prisma.GameUncheckedCreateNestedManyWithoutCreatorInput
+  participations?: Prisma.ParticipantUncheckedCreateNestedManyWithoutUserInput
+}
+
+export type UserCreateOrConnectWithoutHolidayProgressInput = {
+  where: Prisma.UserWhereUniqueInput
+  create: Prisma.XOR<Prisma.UserCreateWithoutHolidayProgressInput, Prisma.UserUncheckedCreateWithoutHolidayProgressInput>
+}
+
+export type UserUpsertWithoutHolidayProgressInput = {
+  update: Prisma.XOR<Prisma.UserUpdateWithoutHolidayProgressInput, Prisma.UserUncheckedUpdateWithoutHolidayProgressInput>
+  create: Prisma.XOR<Prisma.UserCreateWithoutHolidayProgressInput, Prisma.UserUncheckedCreateWithoutHolidayProgressInput>
+  where?: Prisma.UserWhereInput
+}
+
+export type UserUpdateToOneWithWhereWithoutHolidayProgressInput = {
+  where?: Prisma.UserWhereInput
+  data: Prisma.XOR<Prisma.UserUpdateWithoutHolidayProgressInput, Prisma.UserUncheckedUpdateWithoutHolidayProgressInput>
+}
+
+export type UserUpdateWithoutHolidayProgressInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  telegramId?: Prisma.StringFieldUpdateOperationsInput | string
+  username?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  firstName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  lastName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  createdGames?: Prisma.GameUpdateManyWithoutCreatorNestedInput
+  participations?: Prisma.ParticipantUpdateManyWithoutUserNestedInput
+}
+
+export type UserUncheckedUpdateWithoutHolidayProgressInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  telegramId?: Prisma.StringFieldUpdateOperationsInput | string
+  username?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  firstName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  lastName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  createdGames?: Prisma.GameUncheckedUpdateManyWithoutCreatorNestedInput
+  participations?: Prisma.ParticipantUncheckedUpdateManyWithoutUserNestedInput
 }
 
 
@@ -513,11 +602,13 @@ export type UserUncheckedUpdateWithoutParticipationsInput = {
 export type UserCountOutputType = {
   createdGames: number
   participations: number
+  holidayProgress: number
 }
 
 export type UserCountOutputTypeSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   createdGames?: boolean | UserCountOutputTypeCountCreatedGamesArgs
   participations?: boolean | UserCountOutputTypeCountParticipationsArgs
+  holidayProgress?: boolean | UserCountOutputTypeCountHolidayProgressArgs
 }
 
 /**
@@ -544,6 +635,13 @@ export type UserCountOutputTypeCountParticipationsArgs<ExtArgs extends runtime.T
   where?: Prisma.ParticipantWhereInput
 }
 
+/**
+ * UserCountOutputType without action
+ */
+export type UserCountOutputTypeCountHolidayProgressArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  where?: Prisma.HolidayProgressWhereInput
+}
+
 
 export type UserSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetSelect<{
   id?: boolean
@@ -554,6 +652,7 @@ export type UserSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = r
   createdAt?: boolean
   createdGames?: boolean | Prisma.User$createdGamesArgs<ExtArgs>
   participations?: boolean | Prisma.User$participationsArgs<ExtArgs>
+  holidayProgress?: boolean | Prisma.User$holidayProgressArgs<ExtArgs>
   _count?: boolean | Prisma.UserCountOutputTypeDefaultArgs<ExtArgs>
 }, ExtArgs["result"]["user"]>
 
@@ -588,6 +687,7 @@ export type UserOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = run
 export type UserInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   createdGames?: boolean | Prisma.User$createdGamesArgs<ExtArgs>
   participations?: boolean | Prisma.User$participationsArgs<ExtArgs>
+  holidayProgress?: boolean | Prisma.User$holidayProgressArgs<ExtArgs>
   _count?: boolean | Prisma.UserCountOutputTypeDefaultArgs<ExtArgs>
 }
 export type UserIncludeCreateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {}
@@ -598,6 +698,7 @@ export type $UserPayload<ExtArgs extends runtime.Types.Extensions.InternalArgs =
   objects: {
     createdGames: Prisma.$GamePayload<ExtArgs>[]
     participations: Prisma.$ParticipantPayload<ExtArgs>[]
+    holidayProgress: Prisma.$HolidayProgressPayload<ExtArgs>[]
   }
   scalars: runtime.Types.Extensions.GetPayloadResult<{
     id: string
@@ -1002,6 +1103,7 @@ export interface Prisma__UserClient<T, Null = never, ExtArgs extends runtime.Typ
   readonly [Symbol.toStringTag]: "PrismaPromise"
   createdGames<T extends Prisma.User$createdGamesArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.User$createdGamesArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$GamePayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   participations<T extends Prisma.User$participationsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.User$participationsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$ParticipantPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
+  holidayProgress<T extends Prisma.User$holidayProgressArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.User$holidayProgressArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$HolidayProgressPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   /**
    * Attaches callbacks for the resolution and/or rejection of the Promise.
    * @param onfulfilled The callback to execute when the Promise is resolved.
@@ -1470,6 +1572,30 @@ export type User$participationsArgs<ExtArgs extends runtime.Types.Extensions.Int
   take?: number
   skip?: number
   distinct?: Prisma.ParticipantScalarFieldEnum | Prisma.ParticipantScalarFieldEnum[]
+}
+
+/**
+ * User.holidayProgress
+ */
+export type User$holidayProgressArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the HolidayProgress
+   */
+  select?: Prisma.HolidayProgressSelect<ExtArgs> | null
+  /**
+   * Omit specific fields from the HolidayProgress
+   */
+  omit?: Prisma.HolidayProgressOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.HolidayProgressInclude<ExtArgs> | null
+  where?: Prisma.HolidayProgressWhereInput
+  orderBy?: Prisma.HolidayProgressOrderByWithRelationInput | Prisma.HolidayProgressOrderByWithRelationInput[]
+  cursor?: Prisma.HolidayProgressWhereUniqueInput
+  take?: number
+  skip?: number
+  distinct?: Prisma.HolidayProgressScalarFieldEnum | Prisma.HolidayProgressScalarFieldEnum[]
 }
 
 /**

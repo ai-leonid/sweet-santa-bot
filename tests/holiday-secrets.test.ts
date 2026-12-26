@@ -498,3 +498,41 @@ describe('C2 collect messages', () => {
     assert.equal(deer.progress.found.includes('deer'), true);
   });
 });
+
+describe('calendar scene', () => {
+  it('запускает календарную сцену, отмечает дату и не перекрывает открытый результат', () => {
+    let state = reduceSecrets(boot(0), { type: 'page', page: 'home', now: 0 }).state;
+    state = reduceSecrets(state, {
+      type: 'calendar-scene',
+      now: 10,
+      kind: 'salute',
+      dateKey: '2027-01-01',
+    }).state;
+    assert.equal(state.overlay?.id, 'calendar');
+    assert.equal(state.overlay?.calendarKind, 'salute');
+    assert.equal(state.progress.lastCelebrationDate, '2027-01-01');
+
+    let blocked = reduceSecrets(boot(0), { type: 'page', page: 'lobby', now: 0 }).state;
+    blocked = reduceSecrets(blocked, {
+      type: 'blockers',
+      now: 1,
+      blockers: {
+        hasError: false,
+        isFormOpen: false,
+        isDrawOrResult: true,
+        isLoading: false,
+        isTyping: false,
+        isBackground: false,
+      },
+    }).state;
+    blocked = reduceSecrets(blocked, {
+      type: 'calendar-scene',
+      now: 2,
+      kind: 'salute',
+      dateKey: '2027-01-01',
+    }).state;
+    assert.equal(blocked.overlay, null);
+    assert.equal(blocked.progress.lastCelebrationDate, null);
+  });
+});
+

@@ -387,7 +387,8 @@ export const ModelName = {
   User: 'User',
   Game: 'Game',
   Participant: 'Participant',
-  Exclusion: 'Exclusion'
+  Exclusion: 'Exclusion',
+  HolidayProgress: 'HolidayProgress'
 } as const
 
 export type ModelName = (typeof ModelName)[keyof typeof ModelName]
@@ -403,7 +404,7 @@ export type TypeMap<ExtArgs extends runtime.Types.Extensions.InternalArgs = runt
     omit: GlobalOmitOptions
   }
   meta: {
-    modelProps: "user" | "game" | "participant" | "exclusion"
+    modelProps: "user" | "game" | "participant" | "exclusion" | "holidayProgress"
     txIsolationLevel: TransactionIsolationLevel
   }
   model: {
@@ -703,6 +704,80 @@ export type TypeMap<ExtArgs extends runtime.Types.Extensions.InternalArgs = runt
         }
       }
     }
+    HolidayProgress: {
+      payload: Prisma.$HolidayProgressPayload<ExtArgs>
+      fields: Prisma.HolidayProgressFieldRefs
+      operations: {
+        findUnique: {
+          args: Prisma.HolidayProgressFindUniqueArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$HolidayProgressPayload> | null
+        }
+        findUniqueOrThrow: {
+          args: Prisma.HolidayProgressFindUniqueOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$HolidayProgressPayload>
+        }
+        findFirst: {
+          args: Prisma.HolidayProgressFindFirstArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$HolidayProgressPayload> | null
+        }
+        findFirstOrThrow: {
+          args: Prisma.HolidayProgressFindFirstOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$HolidayProgressPayload>
+        }
+        findMany: {
+          args: Prisma.HolidayProgressFindManyArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$HolidayProgressPayload>[]
+        }
+        create: {
+          args: Prisma.HolidayProgressCreateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$HolidayProgressPayload>
+        }
+        createMany: {
+          args: Prisma.HolidayProgressCreateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        createManyAndReturn: {
+          args: Prisma.HolidayProgressCreateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$HolidayProgressPayload>[]
+        }
+        delete: {
+          args: Prisma.HolidayProgressDeleteArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$HolidayProgressPayload>
+        }
+        update: {
+          args: Prisma.HolidayProgressUpdateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$HolidayProgressPayload>
+        }
+        deleteMany: {
+          args: Prisma.HolidayProgressDeleteManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateMany: {
+          args: Prisma.HolidayProgressUpdateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateManyAndReturn: {
+          args: Prisma.HolidayProgressUpdateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$HolidayProgressPayload>[]
+        }
+        upsert: {
+          args: Prisma.HolidayProgressUpsertArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$HolidayProgressPayload>
+        }
+        aggregate: {
+          args: Prisma.HolidayProgressAggregateArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.AggregateHolidayProgress>
+        }
+        groupBy: {
+          args: Prisma.HolidayProgressGroupByArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.HolidayProgressGroupByOutputType>[]
+        }
+        count: {
+          args: Prisma.HolidayProgressCountArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.HolidayProgressCountAggregateOutputType> | number
+        }
+      }
+    }
   }
 } & {
   other: {
@@ -787,6 +862,18 @@ export const ExclusionScalarFieldEnum = {
 } as const
 
 export type ExclusionScalarFieldEnum = (typeof ExclusionScalarFieldEnum)[keyof typeof ExclusionScalarFieldEnum]
+
+
+export const HolidayProgressScalarFieldEnum = {
+  id: 'id',
+  userId: 'userId',
+  season: 'season',
+  found: 'found',
+  mandarins: 'mandarins',
+  updatedAt: 'updatedAt'
+} as const
+
+export type HolidayProgressScalarFieldEnum = (typeof HolidayProgressScalarFieldEnum)[keyof typeof HolidayProgressScalarFieldEnum]
 
 
 export const SortOrder = {
@@ -879,6 +966,20 @@ export type IntFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'In
  * Reference to a field of type 'Int[]'
  */
 export type ListIntFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'Int[]'>
+    
+
+
+/**
+ * Reference to a field of type 'Float'
+ */
+export type FloatFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'Float'>
+    
+
+
+/**
+ * Reference to a field of type 'Float[]'
+ */
+export type ListFloatFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'Float[]'>
     
 
 /**
@@ -980,6 +1081,7 @@ export type GlobalOmitConfig = {
   game?: Prisma.GameOmit
   participant?: Prisma.ParticipantOmit
   exclusion?: Prisma.ExclusionOmit
+  holidayProgress?: Prisma.HolidayProgressOmit
 }
 
 /* Types for Logging */

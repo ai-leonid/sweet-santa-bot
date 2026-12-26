@@ -40,7 +40,27 @@ export const TITLE_SCENE_TEXT = {
   missing: 'Санта не найден. Возможно, застрял в дымоходе',
 } as const;
 
-export function secretSceneText(scene: { id: string; titleKey?: string | null }): string {
+export function secretSceneText(scene: {
+  id: string;
+  titleKey?: string | null;
+  calendarKind?: string | null;
+  firstName?: string | null;
+}): string {
+  if (scene.id === 'calendar') {
+    if (scene.calendarKind === 'salute') {
+      const name = scene.firstName?.trim();
+      return name
+        ? `С Новым годом, ${name}! Пусть в этом году чудо найдет и вас.`
+        : 'С Новым годом! Пусть в этом году чудо найдет и вас.';
+    }
+    if (scene.calendarKind === 'christmas') {
+      return 'С Рождеством! Рождественская звезда уже горит над мастерской.';
+    }
+    if (scene.calendarKind === 'old-new-year') {
+      return 'Еще один шанс загадать желание! Старый Новый год тоже считается.';
+    }
+    return SECRET_SCENE_TEXT.calendar;
+  }
   if (scene.id === 'title' && scene.titleKey && scene.titleKey in TITLE_SCENE_TEXT) {
     return TITLE_SCENE_TEXT[scene.titleKey as keyof typeof TITLE_SCENE_TEXT];
   }

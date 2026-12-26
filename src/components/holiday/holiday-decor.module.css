@@ -44,6 +44,21 @@
   box-shadow: 0 0 6px color-mix(in srgb, var(--holiday-lights) 70%, transparent);
 }
 
+.lightGold {
+  background: var(--holiday-gold);
+  box-shadow: 0 0 8px color-mix(in srgb, var(--holiday-gold) 80%, transparent);
+}
+
+.christmasStar {
+  position: absolute;
+  top: 18px;
+  left: 50%;
+  transform: translateX(-50%);
+  color: var(--holiday-gold);
+  font-size: 16px;
+  line-height: 1;
+}
+
 .snow {
   position: absolute;
   inset: 0;
@@ -68,6 +83,10 @@
 
 :global(html[data-motion='full']) .light {
   animation: glow 2.8s ease-in-out infinite;
+}
+
+:global(html[data-motion='full']) .garlandIgnite .light {
+  animation: ignite 1.4s ease-out both, glow 2.8s ease-in-out 1.4s infinite;
 }
 
 :global(html[data-motion='light']) .flake,
@@ -181,5 +200,16 @@
   }
   50% {
     opacity: 1;
+  }
+}
+
+@keyframes ignite {
+  from {
+    opacity: 0.15;
+    transform: scale(0.6);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
   }
 }

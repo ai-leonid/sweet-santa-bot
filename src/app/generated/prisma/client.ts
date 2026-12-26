@@ -59,3 +59,8 @@ export type Participant = Prisma.ParticipantModel
  * 
  */
 export type Exclusion = Prisma.ExclusionModel
+/**
+ * Model HolidayProgress
+ * 
+ */
+export type HolidayProgress = Prisma.HolidayProgressModel

@@ -3,11 +3,13 @@ import {
   collectMandarin,
   emptyProgress,
   isSecretId,
+  markCelebration,
   markRareDate,
   recordFind,
   type HolidayProgress,
   type SecretId,
 } from './progress';
+import type { CalendarSceneKind } from './calendar';
 
 export { SECRET_IDS, isSecretId };
 export type { SecretId };
@@ -28,6 +30,7 @@ export const FLAKE_MS = 15_000;
 export const COOKIE_EAT_MS = 1_200;
 export const COOKIE_CHANCE = 0.30;
 export const FIND_REPLY_MS = 3_000;
+export const CALENDAR_SCENE_MS = 3_000;
 
 export const TAP_NEEDED = {
   santa: 5,
@@ -87,6 +90,7 @@ export type SecretsOverlay = {
   priority: ScenePriority;
   until?: number | null;
   titleKey?: TitleSecretKey | null;
+  calendarKind?: CalendarSceneKind | null;
 };
 
 export type TapSeriesState = {
@@ -137,7 +141,8 @@ export type SecretsEvent =
   | { type: 'schedule-cookie'; now: number; roll: number }
   | { type: 'created-title'; now: number; title: string }
   | { type: 'manual-scene'; now: number; id: SecretId }
-  | { type: 'calendar-scene'; now: number }
+  | { type: 'calendar-scene'; now: number; kind: CalendarSceneKind; dateKey: string }
+  | { type: 'sync-progress'; now: number; progress: HolidayProgress }
   | { type: 'close-overlay'; now: number };
 
 const PRIORITY_RANK: Record<ScenePriority, number> = {
@@ -527,6 +532,10 @@ export function reduceSecrets(
 
   if (!next.userId) return { state: next };
 
+  if (event.type === 'sync-progress') {
+    return { state: { ...next, progress: event.progress } };
+  }
+
   if (event.type === 'page') {
     const pageChanged = next.page !== event.page;
     const withPage = {
@@ -647,12 +656,22 @@ export function reduceSecrets(
   }
 
   if (event.type === 'calendar-scene') {
-    if (!canReplaceScene(currentPriority(next), 'calendar')) return { state: next };
+    if (isRandomBlocked(next.blockers) || !canReplaceScene(currentPriority(next), 'calendar')) {
+      return { state: next };
+    }
+    const until = event.kind === 'old-new-year' ? null : event.now + CALENDAR_SCENE_MS;
     return {
       state: {
         ...next,
         occupant: null,
-        overlay: { id: 'calendar', priority: 'calendar', until: null, titleKey: null },
+        progress: markCelebration(next.progress, event.dateKey),
+        overlay: {
+          id: 'calendar',
+          priority: 'calendar',
+          until,
+          titleKey: null,
+          calendarKind: event.kind,
+        },
       },
     };
   }

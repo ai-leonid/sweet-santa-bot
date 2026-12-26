@@ -29,7 +29,7 @@ type AppSettingsProps = {
 
 export function AppSettings({ archiveAction }: AppSettingsProps) {
   const [open, setOpen] = useState(false);
-  const { motionPreference, setMotionPreference, settingsReady } = useHoliday();
+  const { motionPreference, setMotionPreference, settingsReady, soundPrefs, setSoundPreference } = useHoliday();
   const currentLabel = MOTION_OPTIONS.find((option) => option.id === motionPreference)?.label ?? 'Эффекты';
 
   return (
@@ -65,6 +65,36 @@ export function AppSettings({ archiveAction }: AppSettingsProps) {
                 </Button>
               ))}
             </div>
+          </div>
+          <div className="space-y-2">
+            <p className="text-sm font-medium">Звук и вибрация</p>
+            <Button
+              type="button"
+              variant={soundPrefs.sfx ? 'default' : 'outline'}
+              className="min-h-11 w-full justify-start"
+              disabled={!settingsReady}
+              onClick={() => setSoundPreference({ ...soundPrefs, sfx: !soundPrefs.sfx })}
+            >
+              {soundPrefs.sfx ? 'Звуковые эффекты: вкл' : 'Звуковые эффекты: выкл'}
+            </Button>
+            <Button
+              type="button"
+              variant={soundPrefs.music ? 'default' : 'outline'}
+              className="min-h-11 w-full justify-start"
+              disabled={!settingsReady}
+              onClick={() => setSoundPreference({ ...soundPrefs, music: !soundPrefs.music })}
+            >
+              {soundPrefs.music ? 'Фоновая музыка: вкл' : 'Фоновая музыка: выкл'}
+            </Button>
+            <Button
+              type="button"
+              variant={soundPrefs.haptic ? 'default' : 'outline'}
+              className="min-h-11 w-full justify-start"
+              disabled={!settingsReady}
+              onClick={() => setSoundPreference({ ...soundPrefs, haptic: !soundPrefs.haptic })}
+            >
+              {soundPrefs.haptic ? 'Вибрация: вкл' : 'Вибрация: выкл'}
+            </Button>
           </div>
           {archiveAction ? (
             <Button

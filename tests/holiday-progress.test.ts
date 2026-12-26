@@ -8,6 +8,8 @@ import {
   readProgress,
   recordFind,
   writeProgress,
+  markCelebration,
+  mergeHolidayProgress,
   type HolidayStorage,
 } from '../src/lib/holiday/progress';
 
@@ -117,4 +119,40 @@ describe('holiday progress storage', () => {
     assert.deepEqual(readProgress('user-2', storage), emptyProgress());
     assert.deepEqual(readProgress('user-1', storage).found, ['postcard']);
   });
+
+  it('отмечает календарный финал датой YYYY-MM-DD', () => {
+    const marked = markCelebration(emptyProgress(), '2027-01-01');
+    assert.equal(marked.lastCelebrationDate, '2027-01-01');
+    assert.equal(markCelebration(marked, 'bad').lastCelebrationDate, '2027-01-01');
+  });
 });
+
+describe('holiday progress merge', () => {
+  it('объединяет найденные ID как множество и берет максимум мандаринов', () => {
+    const local = {
+      ...emptyProgress(),
+      found: ['santa', 'cookie'] as const,
+      mandarins: 4,
+      lastCelebrationDate: '2027-01-01',
+    };
+    const remote = {
+      ...emptyProgress(),
+      found: ['cookie', 'deer'] as const,
+      mandarins: 7,
+      lastCelebrationDate: null,
+    };
+
+    const merged = mergeHolidayProgress(local, remote);
+    assert.deepEqual(merged.found, ['santa', 'cookie', 'deer']);
+    assert.equal(merged.mandarins, 7);
+    assert.equal(merged.lastCelebrationDate, '2027-01-01');
+  });
+
+  it('повторная отправка того же прогресса не суммирует мандарины', () => {
+    const once = { ...emptyProgress(), found: ['mandarin'], mandarins: 3 };
+    const merged = mergeHolidayProgress(once, once);
+    assert.equal(merged.mandarins, 3);
+    assert.deepEqual(merged.found, ['mandarin']);
+  });
+});
+

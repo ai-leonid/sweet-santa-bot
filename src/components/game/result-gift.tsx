@@ -44,7 +44,7 @@ function GiftDrawing({ open }: { open: boolean }) {
 
 export function ResultGift({ gameId, participant }: ResultGiftProps) {
   const { webApp, user } = useTelegram();
-  const { resolvedMotion } = useHoliday();
+  const { resolvedMotion, soundPrefs, playSfx } = useHoliday();
   const [view, setView] = useState<GiftViewState>(createGiftViewState);
   const requestIdRef = useRef(0);
   const viewRef = useRef(view);
@@ -117,9 +117,10 @@ export function ResultGift({ gameId, participant }: ResultGiftProps) {
       setView((current) => reduceGiftView(current, { type: 'haptic-played' }).state);
       return;
     }
-    playSuccessHaptic(webApp);
+    playSuccessHaptic(webApp, soundPrefs.haptic);
+    playSfx('paper');
     setView((current) => reduceGiftView(current, { type: 'haptic-played' }).state);
-  }, [resolvedMotion, view.hapticPlayed, view.phase, webApp]);
+  }, [playSfx, resolvedMotion, soundPrefs.haptic, view.hapticPlayed, view.phase, webApp]);
 
   const isOpen = shouldRenderReceiverName(view);
   const isLoading = view.phase === 'loading';

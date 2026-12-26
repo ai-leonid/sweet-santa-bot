@@ -8,6 +8,7 @@
 - Prisma только через singleton из [`src/lib/prisma.ts`](../src/lib/prisma.ts). Сгенерированный клиент: `@/app/generated/prisma/client`. Не править `src/app/generated/`.
 - Сохранение результатов жеребьевки - в `prisma.$transaction`.
 - Секреты только из env. Не логировать bot token и полный initData.
+- Праздничный прогресс: `getHolidayProgress` и `saveHolidayProgress` в `src/app/actions/holiday.ts`. Пользователь берется только из `getCurrentUser(initData)`. Запись на пару userId+season. Клиент не передает userId. Найденные ID фильтруются по известному каталогу, мандарины режутся в 0-10. Повторная запись не суммирует счетчик.
 
 ## Auth
 
@@ -42,6 +43,7 @@ src/app/actions/auth.ts        # getCurrentUser
 src/app/actions/game.ts        # create/join/list/details/offline/rename/archive
 src/app/actions/exclusion.ts   # стоп-лист
 src/app/actions/draw.ts        # runDraw, getParticipantResult
+src/app/actions/holiday.ts     # локальный прогресс секретов между устройствами
 src/lib/telegram-auth.ts
 src/lib/prisma.ts
 src/lib/draw-assignment.ts

@@ -47,7 +47,7 @@ function SackDrawing({ flying }: { flying: boolean }) {
 }
 
 export function DrawScene({ state, skipVisual, onSkip }: DrawSceneProps) {
-  const { resolvedMotion } = useHoliday();
+  const { resolvedMotion, playSfx } = useHoliday();
   const [elapsedMs, setElapsedMs] = useState(0);
   const [finaleDone, setFinaleDone] = useState(false);
   const showPending = state.phase === 'pending' || state.phase === 'checking';
@@ -59,12 +59,13 @@ export function DrawScene({ state, skipVisual, onSkip }: DrawSceneProps) {
       setElapsedMs(0);
       return;
     }
+    playSfx('shuffle');
     const startedAt = Date.now();
     const timer = window.setInterval(() => {
       setElapsedMs(Date.now() - startedAt);
     }, 250);
     return () => window.clearInterval(timer);
-  }, [showPending]);
+  }, [playSfx, showPending]);
 
   useEffect(() => {
     if (state.phase !== 'success') {

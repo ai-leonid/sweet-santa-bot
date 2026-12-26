@@ -4,6 +4,7 @@ import { secretSceneText } from '@/lib/holiday/copy';
 import type { OccupantKind, SecretsOverlay, TitleSecretKey } from '@/lib/holiday/secrets';
 import { useHolidayTap } from '@/components/holiday/holiday-tap';
 import { useHoliday } from '@/components/providers/holiday-provider';
+import { useTelegram } from '@/components/providers/telegram-provider';
 import styles from './secret-scene.module.css';
 
 const OCCUPANT_LABEL: Record<OccupantKind, string> = {
@@ -108,20 +109,38 @@ export function TreeSecretSlot() {
 
 export function SecretScene() {
   const { secrets, resolvedMotion, closeSecretOverlay } = useHoliday();
+  const { user } = useTelegram();
   const overlay = secrets.overlay;
   if (!overlay) return null;
 
   const art = overlayArt(overlay);
   const blizzardStill = overlay.id === 'blizzard' && resolvedMotion !== 'full';
   const titleKey = overlay.titleKey as TitleSecretKey | null | undefined;
+  const calendarStill = overlay.id === 'calendar' && resolvedMotion === 'off';
+  const salute = overlay.id === 'calendar' && overlay.calendarKind === 'salute' && resolvedMotion === 'full';
 
   return (
     <div
-      className={`${styles.overlay} ${overlay.id === 'santa' ? styles.santaPeek : ''} ${blizzardStill ? styles.snowCard : ''}`}
+      className={`${styles.overlay} ${overlay.id === 'santa' ? styles.santaPeek : ''} ${blizzardStill || calendarStill ? styles.snowCard : ''} ${salute ? styles.salute : ''}`}
       role="status"
     >
+      {salute ? (
+        <div className={styles.saluteSparks} aria-hidden="true">
+          <i />
+          <i />
+          <i />
+        </div>
+      ) : null}
+      {overlay.id === 'calendar' && overlay.calendarKind === 'christmas' ? (
+        <span className={styles.overlayArt} aria-hidden="true">*</span>
+      ) : null}
       {art ? <img src={art} alt="" width={48} height={48} className={styles.overlayArt} /> : null}
-      <p className="text-sm">{secretSceneText({ id: overlay.id, titleKey })}</p>
+      <p className="text-sm">{secretSceneText({
+        id: overlay.id,
+        titleKey,
+        calendarKind: overlay.calendarKind,
+        firstName: user?.firstName,
+      })}</p>
       <button
         type="button"
         className="mt-2 min-h-11 text-sm underline"
