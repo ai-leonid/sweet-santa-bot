@@ -23,6 +23,7 @@ export const MANUAL_REPEAT_MS = 10_000;
 export const SANTA_PEEK_MS = 2_000;
 export const BLIZZARD_MS = 4_500;
 export const DISCO_MS = 4_000;
+export const SCENE_FADE_MS = 800;
 export const SLEIGH_FLY_MS = 6_000;
 export const SLEIGH_STAY_MS = 8_000;
 export const SLEIGH_TOTAL_MS = SLEIGH_FLY_MS + SLEIGH_STAY_MS;
@@ -91,6 +92,7 @@ export type SecretsOverlay = {
   until?: number | null;
   titleKey?: TitleSecretKey | null;
   calendarKind?: CalendarSceneKind | null;
+  fading?: boolean;
 };
 
 export type TapSeriesState = {
@@ -246,6 +248,22 @@ function overlayDuration(id: SecretId | 'calendar'): number | null {
   return FIND_REPLY_MS;
 }
 
+function needsSoftEnd(id: SecretsOverlay['id']): boolean {
+  return id === 'blizzard' || id === 'disco';
+}
+
+function beginOverlayFade(state: SecretsEngineState, now: number): SecretsEngineState {
+  if (!state.overlay) return state;
+  return {
+    ...state,
+    overlay: {
+      ...state.overlay,
+      fading: true,
+      until: now + SCENE_FADE_MS,
+    },
+  };
+}
+
 function currentPriority(state: SecretsEngineState): ScenePriority | null {
   if (state.overlay) return state.overlay.priority;
   if (state.occupant) return 'random';
@@ -379,6 +397,16 @@ function startManualScene(
 
 function expireOverlay(state: SecretsEngineState, now: number): SecretsEngineState {
   if (!state.overlay || state.overlay.until == null) return state;
+  if (state.overlay.fading) {
+    if (now < state.overlay.until) return state;
+    return startMandarinWait({ ...state, overlay: null }, now);
+  }
+  if (needsSoftEnd(state.overlay.id) && now >= state.overlay.until - SCENE_FADE_MS) {
+    if (now >= state.overlay.until) {
+      return startMandarinWait({ ...state, overlay: null }, now);
+    }
+    return beginOverlayFade(state, state.overlay.until - SCENE_FADE_MS);
+  }
   if (now < state.overlay.until) return state;
   return startMandarinWait({ ...state, overlay: null }, now);
 }
@@ -677,6 +705,9 @@ export function reduceSecrets(
   }
 
   if (event.type === 'close-overlay') {
+    if (next.overlay && needsSoftEnd(next.overlay.id) && !next.overlay.fading) {
+      return { state: beginOverlayFade(next, event.now) };
+    }
     return { state: startMandarinWait({ ...next, overlay: null }, event.now) };
   }
 

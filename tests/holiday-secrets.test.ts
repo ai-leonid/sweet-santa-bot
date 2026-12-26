@@ -1,9 +1,12 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 import {
+  BLIZZARD_MS,
   COOKIE_EAT_MS,
+  DISCO_MS,
   MANUAL_REPEAT_MS,
   SANTA_PEEK_MS,
+  SCENE_FADE_MS,
   SECRET_IDS,
   SLEIGH_TOTAL_MS,
   TAP_GAP_MS,
@@ -396,6 +399,27 @@ describe('C2 tap secrets', () => {
     state = tapTimes(state, 'blizzard', 3, 0);
     assert.equal(state.overlay?.id, 'blizzard');
     assert.equal(state.progress.found.includes('blizzard'), true);
+  });
+
+  it('метель и дискотека сначала затухают и только потом пропадают', () => {
+    let blizzard = reduceSecrets(boot(0), { type: 'page', page: 'home', now: 0 }).state;
+    blizzard = tapTimes(blizzard, 'blizzard', 3, 0);
+    const blizzardEnd = 800 + BLIZZARD_MS;
+    blizzard = reduceSecrets(blizzard, { type: 'tick', now: blizzardEnd - SCENE_FADE_MS }).state;
+    assert.equal(blizzard.overlay?.id, 'blizzard');
+    assert.equal(blizzard.overlay?.fading, true);
+
+    blizzard = reduceSecrets(blizzard, { type: 'tick', now: blizzardEnd }).state;
+    assert.equal(blizzard.overlay, null);
+
+    let disco = reduceSecrets(boot(0), { type: 'page', page: 'lobby', now: 0 }).state;
+    disco = tapTimes(disco, 'disco', 7, 0, 3);
+    disco = reduceSecrets(disco, { type: 'close-overlay', now: 2_500 }).state;
+    assert.equal(disco.overlay?.id, 'disco');
+    assert.equal(disco.overlay?.fading, true);
+
+    disco = reduceSecrets(disco, { type: 'tick', now: 2_500 + SCENE_FADE_MS }).state;
+    assert.equal(disco.overlay, null);
   });
 
   it('включает дискотеку только при 3 и более участниках и не трогает жеребьевку', () => {

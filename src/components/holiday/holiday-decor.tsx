@@ -66,6 +66,7 @@ const LIGHTS = 9;
 export function HolidayDecor() {
   const { secrets, seasonDecor, resolvedMotion } = useHoliday();
   const blizzard = secrets.overlay?.id === 'blizzard';
+  const blizzardFading = blizzard && Boolean(secrets.overlay?.fading);
   const aurora = secrets.overlay?.id === 'title' && secrets.overlay.titleKey === 'north-pole';
   const mandarinRain = secrets.overlay?.id === 'title' && secrets.overlay.titleKey === 'mandarin';
   const showSnow = seasonDecor.autoSnow || blizzard;
@@ -86,8 +87,8 @@ export function HolidayDecor() {
       {seasonDecor.christmasStar ? <div className={styles.christmasStar}>*</div> : null}
       {aurora ? <div className={styles.aurora} /> : null}
       {showSnow ? (
-      <div className={`${styles.snow} ${blizzard ? styles.snowStorm : ''}`}>
-        {blizzard ? <div className={styles.blizzardVeil} /> : null}
+      <div className={`${styles.snow} ${blizzard ? styles.snowStorm : ''} ${blizzardFading ? styles.snowStormEnding : ''}`}>
+        {blizzard ? <div className={`${styles.blizzardVeil} ${blizzardFading ? styles.blizzardVeilEnding : ''}`} /> : null}
         {FLAKES.map((flake, index) => (
           <span
             key={index}

@@ -82,6 +82,15 @@ export function shouldPlayMusic(prefs: SoundPrefs, isVisible: boolean): boolean 
   return prefs.music && isVisible;
 }
 
+export function fadeSfxVolume(elapsedMs: number, durationMs: number): number {
+  if (durationMs <= 0) return 0;
+  if (elapsedMs <= 0) return 1;
+  if (elapsedMs >= durationMs) return 0;
+  return 1 - elapsedMs / durationMs;
+}
+
+const fadeTimers = new Map<HolidaySfx, number>();
+
 function getSfx(kind: HolidaySfx): HTMLAudioElement | null {
   if (typeof Audio === 'undefined') return null;
   const existing = sfxEls.get(kind);
@@ -92,11 +101,20 @@ function getSfx(kind: HolidaySfx): HTMLAudioElement | null {
   return audio;
 }
 
+function clearSfxFade(kind: HolidaySfx): void {
+  const timer = fadeTimers.get(kind);
+  if (timer == null) return;
+  if (typeof window !== 'undefined') window.clearInterval(timer);
+  fadeTimers.delete(kind);
+}
+
 export function playHolidaySfx(kind: HolidaySfx, prefs: SoundPrefs, isVisible: boolean): void {
   if (!shouldPlaySfx(prefs, isVisible)) return;
   try {
     const audio = getSfx(kind);
     if (!audio) return;
+    clearSfxFade(kind);
+    audio.volume = 1;
     audio.currentTime = 0;
     void audio.play().catch(() => {});
   } catch {
@@ -104,23 +122,47 @@ export function playHolidaySfx(kind: HolidaySfx, prefs: SoundPrefs, isVisible: b
   }
 }
 
-export function stopHolidaySfx(): void {
-  for (const audio of sfxEls.values()) {
+export function fadeHolidaySfxKind(kind: HolidaySfx, durationMs: number): void {
+  const audio = sfxEls.get(kind);
+  if (!audio || audio.paused) return;
+  clearSfxFade(kind);
+  const startedAt = Date.now();
+  const tick = () => {
+    const volume = fadeSfxVolume(Date.now() - startedAt, durationMs);
     try {
-      audio.pause();
-      audio.currentTime = 0;
+      audio.volume = volume;
     } catch {
       // игнор
     }
+    if (volume > 0) return;
+    clearSfxFade(kind);
+    try {
+      audio.pause();
+      audio.currentTime = 0;
+      audio.volume = 1;
+    } catch {
+      // игнор
+    }
+  };
+  tick();
+  if (typeof window === 'undefined') return;
+  fadeTimers.set(kind, window.setInterval(tick, 40));
+}
+
+export function stopHolidaySfx(): void {
+  for (const kind of sfxEls.keys()) {
+    stopHolidaySfxKind(kind);
   }
 }
 
 export function stopHolidaySfxKind(kind: HolidaySfx): void {
+  clearSfxFade(kind);
   const audio = sfxEls.get(kind);
   if (!audio) return;
   try {
     audio.pause();
     audio.currentTime = 0;
+    audio.volume = 1;
   } catch {
     // игнор
   }

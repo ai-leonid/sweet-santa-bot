@@ -29,6 +29,7 @@ import {
 } from '@/lib/holiday/progress';
 import {
   DEFAULT_SOUND_PREFS,
+  fadeHolidaySfxKind,
   playHolidaySfx,
   readSoundPreference,
   sfxForSecretOverlay,
@@ -41,6 +42,7 @@ import {
   type SoundPrefs,
 } from '@/lib/holiday/sound';
 import {
+  SCENE_FADE_MS,
   createSecretsEngine,
   openSceneBlockers,
   reduceSecrets,
@@ -425,12 +427,25 @@ export function HolidayProvider({ children }: { children: ReactNode }) {
     if (!isVisible) stopHolidaySfx();
   }, [isVisible, settingsReady, soundPrefs]);
 
+  const overlaySfxRef = useRef<HolidaySfx | null>(null);
+
   useEffect(() => {
     const kind = sfxForSecretOverlay(secrets.overlay?.id);
-    if (!kind) return;
+    if (!kind) {
+      if (overlaySfxRef.current) {
+        stopHolidaySfxKind(overlaySfxRef.current);
+        overlaySfxRef.current = null;
+      }
+      return;
+    }
+
+    overlaySfxRef.current = kind;
+    if (secrets.overlay?.fading) {
+      fadeHolidaySfxKind(kind, SCENE_FADE_MS);
+      return;
+    }
     playHolidaySfx(kind, soundPrefs, isVisible);
-    return () => stopHolidaySfxKind(kind);
-  }, [isVisible, secrets.overlay?.id, soundPrefs]);
+  }, [isVisible, secrets.overlay?.fading, secrets.overlay?.id, soundPrefs]);
 
   useEffect(() => {
     if (!userId || !webApp?.initData) return;

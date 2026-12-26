@@ -112,11 +112,12 @@ export function LobbyTree({
   const { tapSecret, secrets, resolvedMotion } = useHoliday();
   const treeTap = useHolidayTap();
   const disco = secrets.overlay?.id === 'disco';
-  const discoLive = disco && resolvedMotion === 'full';
+  const discoFading = disco && Boolean(secrets.overlay?.fading);
+  const discoLive = disco && resolvedMotion === 'full' && !discoFading;
 
   return (
     <div className={styles.wrap}>
-      <div className={`${styles.scene} ${treeTap.pressed ? styles.treeTap : ''} ${disco ? styles.disco : ''} ${disco && resolvedMotion !== 'full' ? styles.discoStill : ''}`}>
+      <div className={`${styles.scene} ${treeTap.pressed ? styles.treeTap : ''} ${disco ? styles.disco : ''} ${disco && resolvedMotion !== 'full' ? styles.discoStill : ''} ${discoFading ? styles.discoFading : ''}`}>
         <TreeDrawing
           hasLights={treeState.hasLights}
           hasStar={treeState.hasStar}

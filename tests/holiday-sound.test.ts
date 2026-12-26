@@ -3,6 +3,7 @@ import { describe, it } from 'node:test';
 import {
   DEFAULT_SOUND_PREFS,
   readSoundPreference,
+  fadeSfxVolume,
   holidaySfxSrc,
   shouldPlayMusic,
   shouldPlaySfx,
@@ -55,6 +56,13 @@ describe('holiday sound prefs', () => {
     assert.equal(sfxForSecretOverlay(undefined), null);
     assert.equal(holidaySfxSrc('wind'), '/holiday/audio/wind.wav');
     assert.equal(holidaySfxSrc('disco'), '/holiday/audio/disco.wav');
+  });
+
+  it('плавно гасит громкость эффекта к концу сцены', () => {
+    assert.equal(fadeSfxVolume(0, 800), 1);
+    assert.equal(fadeSfxVolume(400, 800), 0.5);
+    assert.equal(fadeSfxVolume(800, 800), 0);
+    assert.equal(fadeSfxVolume(1200, 800), 0);
   });
 
   it('пропускает вибрацию, если она выключена в настройках', () => {

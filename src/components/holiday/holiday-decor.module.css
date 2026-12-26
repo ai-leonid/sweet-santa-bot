@@ -133,6 +133,17 @@
   animation: blizzardVeil 4.5s ease-in-out 1;
 }
 
+.snowStormEnding {
+  opacity: 0;
+  transition: opacity 0.8s ease-out;
+}
+
+.blizzardVeilEnding {
+  animation: none;
+  opacity: 0;
+  transition: opacity 0.8s ease-out;
+}
+
 .aurora {
   position: absolute;
   top: 0;

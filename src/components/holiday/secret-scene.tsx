@@ -121,7 +121,7 @@ export function SecretScene() {
 
   return (
     <div
-      className={`${styles.overlay} ${overlay.id === 'santa' ? styles.santaPeek : ''} ${blizzardStill || calendarStill ? styles.snowCard : ''} ${salute ? styles.salute : ''}`}
+      className={`${styles.overlay} ${overlay.id === 'santa' ? styles.santaPeek : ''} ${blizzardStill || calendarStill ? styles.snowCard : ''} ${salute ? styles.salute : ''} ${overlay.fading ? styles.overlayEnding : ''}`}
       role="status"
     >
       {salute ? (
