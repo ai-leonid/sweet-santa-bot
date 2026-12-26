@@ -848,6 +848,7 @@ export const ParticipantScalarFieldEnum = {
   userId: 'userId',
   name: 'name',
   isOffline: 'isOffline',
+  createdAt: 'createdAt',
   receiverId: 'receiverId'
 } as const
 

@@ -8,6 +8,7 @@ import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import type { Exclusion } from '@/app/generated/prisma/client';
 import type { LobbyParticipant } from '@/lib/game-access';
+import { participantCaption } from '@/lib/participant-display';
 import { addExclusion, removeExclusion, getExclusions } from '@/app/actions/exclusion';
 import { useTelegram } from '@/components/providers/telegram-provider';
 import { toast } from 'sonner';
@@ -97,7 +98,7 @@ export function ExclusionModal({ gameId, participant, allParticipants, trigger }
       </DialogTrigger>
       <DialogContent className="border-holiday-cranberry/30">
         <DialogHeader>
-          <DialogTitle>Стоп-лист для {participant.name}</DialogTitle>
+          <DialogTitle>Стоп-лист для {participantCaption(participant.name, participant.handle)}</DialogTitle>
         </DialogHeader>
         
         <div className="space-y-4 py-4">
@@ -105,7 +106,7 @@ export function ExclusionModal({ gameId, participant, allParticipants, trigger }
               Список ограничений: кому этот участник не должен дарить.
             </p>
             <div className="space-y-2">
-                <Label>Кому {participant.name} не должен дарить?</Label>
+                <Label>Кому {participantCaption(participant.name, participant.handle)} не должен дарить?</Label>
                 <div className="flex gap-2">
                     <Select value={selectedParticipantId} onValueChange={setSelectedParticipantId}>
                         <SelectTrigger className="w-full">
@@ -113,7 +114,7 @@ export function ExclusionModal({ gameId, participant, allParticipants, trigger }
                         </SelectTrigger>
                         <SelectContent>
                             {availableParticipants.map(p => (
-                                <SelectItem key={p.id} value={p.id}>{p.name}</SelectItem>
+                                <SelectItem key={p.id} value={p.id}>{participantCaption(p.name, p.handle)}</SelectItem>
                             ))}
                         </SelectContent>
                     </Select>

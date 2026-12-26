@@ -64,7 +64,7 @@ export function AddOfflineParticipantDialog({ gameId, onSuccess }: AddOfflinePar
               id="name"
               placeholder="например: Бабушка"
               value={name}
-              maxLength={40}
+              maxLength={80}
               onChange={(e) => setName(e.target.value)}
               disabled={isLoading}
             />

@@ -5,6 +5,7 @@ import {
   canManageExclusions,
   canManageOfflineParticipant,
   canRenameGame,
+  canRenameParticipant,
   canViewParticipantResult,
   resolveJoinAction,
   splitGamesByArchive,
@@ -56,6 +57,8 @@ describe('toLobbyGame', () => {
       gameId: 'g1',
       userId: 'u1',
       name: 'Ann',
+      handle: '@ann',
+      joinedAt: new Date('2026-12-01'),
       isOffline: false,
       receiverId: 'p2',
     },
@@ -77,6 +80,7 @@ describe('toLobbyGame', () => {
     });
 
     assert.equal('receiverId' in lobby.participants[0]!, false);
+    assert.equal(lobby.participants[0]?.handle, '@ann');
     assert.equal(lobby.archivedAt, null);
   });
 
@@ -159,6 +163,23 @@ describe('canManageOfflineParticipant', () => {
     );
     assert.equal(
       canManageOfflineParticipant({ isCreator: true, status: 'DRAFT', isOffline: false }),
+      false,
+    );
+  });
+});
+
+describe('canRenameParticipant', () => {
+  it('разрешает создателю менять имя любого участника в DRAFT', () => {
+    assert.equal(
+      canRenameParticipant({ isCreator: true, status: 'DRAFT' }),
+      true,
+    );
+    assert.equal(
+      canRenameParticipant({ isCreator: false, status: 'DRAFT' }),
+      false,
+    );
+    assert.equal(
+      canRenameParticipant({ isCreator: true, status: 'COMPLETED' }),
       false,
     );
   });

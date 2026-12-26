@@ -9,6 +9,7 @@ import {
   toyBadgeIndex,
   toyColorIndex,
 } from '@/lib/holiday/tree';
+import { participantCaption } from '@/lib/participant-display';
 import { TreeSecretSlot } from '@/components/holiday/secret-scene';
 import { useHolidayTap } from '@/components/holiday/holiday-tap';
 import { useHoliday } from '@/components/providers/holiday-provider';
@@ -162,7 +163,7 @@ export function LobbyTree({
                 zIndex: selectedId === participant.id ? 40 : 2 + index,
               }}
               aria-pressed={selectedId === participant.id}
-              aria-label={`Игрушка участника ${participant.name}`}
+              aria-label={`Игрушка участника ${participantCaption(participant.name, participant.handle)}`}
               onClick={() => onSelect(participant.id)}
             >
               <span
@@ -177,7 +178,7 @@ export function LobbyTree({
       </div>
       <TreeSecretSlot />
       <p className={styles.caption}>
-        {selected ? selected.name : 'Нажмите на игрушку, чтобы увидеть имя'}
+        {selected ? participantCaption(selected.name, selected.handle) : 'Нажмите на игрушку, чтобы увидеть имя'}
       </p>
     </div>
   );

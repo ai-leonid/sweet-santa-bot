@@ -1,7 +1,7 @@
 import * as z from 'zod';
 
 const titleSchema = z.string().trim().min(1).max(80);
-const offlineNameSchema = z.string().trim().min(1).max(40);
+const offlineNameSchema = z.string().trim().min(1).max(80);
 const idSchema = z.string().trim().min(1);
 const inviteCodeSchema = z.string().trim().min(1).transform((value) => value.toUpperCase());
 

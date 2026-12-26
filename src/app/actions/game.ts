@@ -7,11 +7,16 @@ import {
   canArchiveGame,
   canManageOfflineParticipant,
   canRenameGame,
+  canRenameParticipant,
   resolveJoinAction,
   toLobbyGame,
   type LobbyGame,
   type LobbyParticipant,
 } from '@/lib/game-access';
+import {
+  telegramFullName,
+  toLobbyParticipantView,
+} from '@/lib/participant-display';
 import { parseId, parseInviteCode, parseOfflineName, parseTitle } from '@/lib/validation';
 import { randomBytes } from 'crypto';
 
@@ -52,7 +57,7 @@ export async function createGame(initData: string, title: string): Promise<Creat
         participants: {
             create: {
                 userId: auth.user.id,
-                name: auth.user.firstName || auth.user.username || 'Anonymous', // Use real name
+                name: telegramFullName(auth.user.firstName, auth.user.lastName) || auth.user.username || 'Anonymous',
                 isOffline: false
             }
         }
@@ -111,20 +116,23 @@ export type JoinGameResult = {
   error?: string;
 };
 
-function toJoinParticipant(participant: {
-  id: string;
-  gameId: string;
-  userId: string | null;
-  name: string;
-  isOffline: boolean;
-}): LobbyParticipant {
-  return {
-    id: participant.id,
-    gameId: participant.gameId,
-    userId: participant.userId,
-    name: participant.name,
-    isOffline: participant.isOffline,
-  };
+function toJoinParticipant(
+  participant: {
+    id: string;
+    gameId: string;
+    userId: string | null;
+    name: string;
+    isOffline: boolean;
+    createdAt: Date;
+  },
+  user?: {
+    firstName: string | null;
+    lastName: string | null;
+    username: string | null;
+    telegramId: string;
+  } | null,
+): LobbyParticipant {
+  return toLobbyParticipantView({ ...participant, user });
 }
 
 function toJoinGame(game: Game & { participants?: unknown }): Game {
@@ -139,7 +147,7 @@ export async function joinGame(initData: string, inviteCode: string): Promise<Jo
   }
 
   const actorId = auth.user.id;
-  const actorName = auth.user.firstName || auth.user.username || 'Player';
+  const actorName = telegramFullName(auth.user.firstName, auth.user.lastName) || auth.user.username || 'Player';
   const parsedCode = parseInviteCode(inviteCode);
   if (!parsedCode.ok) {
     return { success: false, error: parsedCode.error };
@@ -165,7 +173,7 @@ export async function joinGame(initData: string, inviteCode: string): Promise<Jo
       return {
         success: true,
         game: toJoinGame(game),
-        participant: toJoinParticipant(existingParticipant),
+        participant: toJoinParticipant(existingParticipant, auth.user),
       };
     }
 
@@ -199,7 +207,7 @@ export async function joinGame(initData: string, inviteCode: string): Promise<Jo
       return {
         success: true,
         game: toJoinGame(game),
-        participant: toJoinParticipant(participant),
+        participant: toJoinParticipant(participant, auth.user),
       };
     } catch (error) {
       if (error instanceof Error && error.message === 'NOT_DRAFT') {
@@ -258,6 +266,16 @@ export async function getGameDetails(initData: string, gameId: string): Promise<
       include: {
         participants: {
           orderBy: { name: 'asc' },
+          include: {
+            user: {
+              select: {
+                firstName: true,
+                lastName: true,
+                username: true,
+                telegramId: true,
+              },
+            },
+          },
         },
       },
     });
@@ -275,7 +293,7 @@ export async function getGameDetails(initData: string, gameId: string): Promise<
       success: true,
       game: toLobbyGame({
         game,
-        participants: game.participants,
+        participants: game.participants.map((participant) => toLobbyParticipantView(participant)),
         actorUserId: auth.user.id,
       }),
       isCreator: game.creatorId === auth.user.id,
@@ -374,10 +392,9 @@ export async function updateOfflineParticipant(
         return { ok: false as const, error: 'Participant not found' };
       }
 
-      if (!canManageOfflineParticipant({
+      if (!canRenameParticipant({
         isCreator: game.creatorId === actorId,
         status: game.status,
-        isOffline: participant.isOffline,
       })) {
         return { ok: false as const, error: 'Нельзя изменить этого участника' };
       }

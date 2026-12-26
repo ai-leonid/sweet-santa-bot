@@ -14,7 +14,7 @@ describe('validation', () => {
   });
 
   it('rejects a too long offline name', () => {
-    const result = parseOfflineName('a'.repeat(41));
+    const result = parseOfflineName('a'.repeat(81));
     assert.equal(result.ok, false);
   });
 

@@ -30,6 +30,7 @@ export type ParticipantMinAggregateOutputType = {
   userId: string | null
   name: string | null
   isOffline: boolean | null
+  createdAt: Date | null
   receiverId: string | null
 }
 
@@ -39,6 +40,7 @@ export type ParticipantMaxAggregateOutputType = {
   userId: string | null
   name: string | null
   isOffline: boolean | null
+  createdAt: Date | null
   receiverId: string | null
 }
 
@@ -48,6 +50,7 @@ export type ParticipantCountAggregateOutputType = {
   userId: number
   name: number
   isOffline: number
+  createdAt: number
   receiverId: number
   _all: number
 }
@@ -59,6 +62,7 @@ export type ParticipantMinAggregateInputType = {
   userId?: true
   name?: true
   isOffline?: true
+  createdAt?: true
   receiverId?: true
 }
 
@@ -68,6 +72,7 @@ export type ParticipantMaxAggregateInputType = {
   userId?: true
   name?: true
   isOffline?: true
+  createdAt?: true
   receiverId?: true
 }
 
@@ -77,6 +82,7 @@ export type ParticipantCountAggregateInputType = {
   userId?: true
   name?: true
   isOffline?: true
+  createdAt?: true
   receiverId?: true
   _all?: true
 }
@@ -159,6 +165,7 @@ export type ParticipantGroupByOutputType = {
   userId: string | null
   name: string
   isOffline: boolean
+  createdAt: Date
   receiverId: string | null
   _count: ParticipantCountAggregateOutputType | null
   _min: ParticipantMinAggregateOutputType | null
@@ -189,6 +196,7 @@ export type ParticipantWhereInput = {
   userId?: Prisma.StringNullableFilter<"Participant"> | string | null
   name?: Prisma.StringFilter<"Participant"> | string
   isOffline?: Prisma.BoolFilter<"Participant"> | boolean
+  createdAt?: Prisma.DateTimeFilter<"Participant"> | Date | string
   receiverId?: Prisma.StringNullableFilter<"Participant"> | string | null
   game?: Prisma.XOR<Prisma.GameScalarRelationFilter, Prisma.GameWhereInput>
   user?: Prisma.XOR<Prisma.UserNullableScalarRelationFilter, Prisma.UserWhereInput> | null
@@ -204,6 +212,7 @@ export type ParticipantOrderByWithRelationInput = {
   userId?: Prisma.SortOrderInput | Prisma.SortOrder
   name?: Prisma.SortOrder
   isOffline?: Prisma.SortOrder
+  createdAt?: Prisma.SortOrder
   receiverId?: Prisma.SortOrderInput | Prisma.SortOrder
   game?: Prisma.GameOrderByWithRelationInput
   user?: Prisma.UserOrderByWithRelationInput
@@ -224,6 +233,7 @@ export type ParticipantWhereUniqueInput = Prisma.AtLeast<{
   userId?: Prisma.StringNullableFilter<"Participant"> | string | null
   name?: Prisma.StringFilter<"Participant"> | string
   isOffline?: Prisma.BoolFilter<"Participant"> | boolean
+  createdAt?: Prisma.DateTimeFilter<"Participant"> | Date | string
   game?: Prisma.XOR<Prisma.GameScalarRelationFilter, Prisma.GameWhereInput>
   user?: Prisma.XOR<Prisma.UserNullableScalarRelationFilter, Prisma.UserWhereInput> | null
   receiver?: Prisma.XOR<Prisma.ParticipantNullableScalarRelationFilter, Prisma.ParticipantWhereInput> | null
@@ -238,6 +248,7 @@ export type ParticipantOrderByWithAggregationInput = {
   userId?: Prisma.SortOrderInput | Prisma.SortOrder
   name?: Prisma.SortOrder
   isOffline?: Prisma.SortOrder
+  createdAt?: Prisma.SortOrder
   receiverId?: Prisma.SortOrderInput | Prisma.SortOrder
   _count?: Prisma.ParticipantCountOrderByAggregateInput
   _max?: Prisma.ParticipantMaxOrderByAggregateInput
@@ -253,6 +264,7 @@ export type ParticipantScalarWhereWithAggregatesInput = {
   userId?: Prisma.StringNullableWithAggregatesFilter<"Participant"> | string | null
   name?: Prisma.StringWithAggregatesFilter<"Participant"> | string
   isOffline?: Prisma.BoolWithAggregatesFilter<"Participant"> | boolean
+  createdAt?: Prisma.DateTimeWithAggregatesFilter<"Participant"> | Date | string
   receiverId?: Prisma.StringNullableWithAggregatesFilter<"Participant"> | string | null
 }
 
@@ -260,6 +272,7 @@ export type ParticipantCreateInput = {
   id?: string
   name: string
   isOffline?: boolean
+  createdAt?: Date | string
   game: Prisma.GameCreateNestedOneWithoutParticipantsInput
   user?: Prisma.UserCreateNestedOneWithoutParticipationsInput
   receiver?: Prisma.ParticipantCreateNestedOneWithoutGiverInput
@@ -274,6 +287,7 @@ export type ParticipantUncheckedCreateInput = {
   userId?: string | null
   name: string
   isOffline?: boolean
+  createdAt?: Date | string
   receiverId?: string | null
   giver?: Prisma.ParticipantUncheckedCreateNestedOneWithoutReceiverInput
   exclusionsWho?: Prisma.ExclusionUncheckedCreateNestedManyWithoutWhoInput
@@ -284,6 +298,7 @@ export type ParticipantUpdateInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   name?: Prisma.StringFieldUpdateOperationsInput | string
   isOffline?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   game?: Prisma.GameUpdateOneRequiredWithoutParticipantsNestedInput
   user?: Prisma.UserUpdateOneWithoutParticipationsNestedInput
   receiver?: Prisma.ParticipantUpdateOneWithoutGiverNestedInput
@@ -298,6 +313,7 @@ export type ParticipantUncheckedUpdateInput = {
   userId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   name?: Prisma.StringFieldUpdateOperationsInput | string
   isOffline?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   receiverId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   giver?: Prisma.ParticipantUncheckedUpdateOneWithoutReceiverNestedInput
   exclusionsWho?: Prisma.ExclusionUncheckedUpdateManyWithoutWhoNestedInput
@@ -310,6 +326,7 @@ export type ParticipantCreateManyInput = {
   userId?: string | null
   name: string
   isOffline?: boolean
+  createdAt?: Date | string
   receiverId?: string | null
 }
 
@@ -317,6 +334,7 @@ export type ParticipantUpdateManyMutationInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   name?: Prisma.StringFieldUpdateOperationsInput | string
   isOffline?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
 }
 
 export type ParticipantUncheckedUpdateManyInput = {
@@ -325,6 +343,7 @@ export type ParticipantUncheckedUpdateManyInput = {
   userId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   name?: Prisma.StringFieldUpdateOperationsInput | string
   isOffline?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   receiverId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
 }
 
@@ -354,6 +373,7 @@ export type ParticipantCountOrderByAggregateInput = {
   userId?: Prisma.SortOrder
   name?: Prisma.SortOrder
   isOffline?: Prisma.SortOrder
+  createdAt?: Prisma.SortOrder
   receiverId?: Prisma.SortOrder
 }
 
@@ -363,6 +383,7 @@ export type ParticipantMaxOrderByAggregateInput = {
   userId?: Prisma.SortOrder
   name?: Prisma.SortOrder
   isOffline?: Prisma.SortOrder
+  createdAt?: Prisma.SortOrder
   receiverId?: Prisma.SortOrder
 }
 
@@ -372,6 +393,7 @@ export type ParticipantMinOrderByAggregateInput = {
   userId?: Prisma.SortOrder
   name?: Prisma.SortOrder
   isOffline?: Prisma.SortOrder
+  createdAt?: Prisma.SortOrder
   receiverId?: Prisma.SortOrder
 }
 
@@ -548,6 +570,7 @@ export type ParticipantCreateWithoutUserInput = {
   id?: string
   name: string
   isOffline?: boolean
+  createdAt?: Date | string
   game: Prisma.GameCreateNestedOneWithoutParticipantsInput
   receiver?: Prisma.ParticipantCreateNestedOneWithoutGiverInput
   giver?: Prisma.ParticipantCreateNestedOneWithoutReceiverInput
@@ -560,6 +583,7 @@ export type ParticipantUncheckedCreateWithoutUserInput = {
   gameId: string
   name: string
   isOffline?: boolean
+  createdAt?: Date | string
   receiverId?: string | null
   giver?: Prisma.ParticipantUncheckedCreateNestedOneWithoutReceiverInput
   exclusionsWho?: Prisma.ExclusionUncheckedCreateNestedManyWithoutWhoInput
@@ -601,6 +625,7 @@ export type ParticipantScalarWhereInput = {
   userId?: Prisma.StringNullableFilter<"Participant"> | string | null
   name?: Prisma.StringFilter<"Participant"> | string
   isOffline?: Prisma.BoolFilter<"Participant"> | boolean
+  createdAt?: Prisma.DateTimeFilter<"Participant"> | Date | string
   receiverId?: Prisma.StringNullableFilter<"Participant"> | string | null
 }
 
@@ -608,6 +633,7 @@ export type ParticipantCreateWithoutGameInput = {
   id?: string
   name: string
   isOffline?: boolean
+  createdAt?: Date | string
   user?: Prisma.UserCreateNestedOneWithoutParticipationsInput
   receiver?: Prisma.ParticipantCreateNestedOneWithoutGiverInput
   giver?: Prisma.ParticipantCreateNestedOneWithoutReceiverInput
@@ -620,6 +646,7 @@ export type ParticipantUncheckedCreateWithoutGameInput = {
   userId?: string | null
   name: string
   isOffline?: boolean
+  createdAt?: Date | string
   receiverId?: string | null
   giver?: Prisma.ParticipantUncheckedCreateNestedOneWithoutReceiverInput
   exclusionsWho?: Prisma.ExclusionUncheckedCreateNestedManyWithoutWhoInput
@@ -656,6 +683,7 @@ export type ParticipantCreateWithoutGiverInput = {
   id?: string
   name: string
   isOffline?: boolean
+  createdAt?: Date | string
   game: Prisma.GameCreateNestedOneWithoutParticipantsInput
   user?: Prisma.UserCreateNestedOneWithoutParticipationsInput
   receiver?: Prisma.ParticipantCreateNestedOneWithoutGiverInput
@@ -669,6 +697,7 @@ export type ParticipantUncheckedCreateWithoutGiverInput = {
   userId?: string | null
   name: string
   isOffline?: boolean
+  createdAt?: Date | string
   receiverId?: string | null
   exclusionsWho?: Prisma.ExclusionUncheckedCreateNestedManyWithoutWhoInput
   exclusionsWhom?: Prisma.ExclusionUncheckedCreateNestedManyWithoutWhomInput
@@ -683,6 +712,7 @@ export type ParticipantCreateWithoutReceiverInput = {
   id?: string
   name: string
   isOffline?: boolean
+  createdAt?: Date | string
   game: Prisma.GameCreateNestedOneWithoutParticipantsInput
   user?: Prisma.UserCreateNestedOneWithoutParticipationsInput
   giver?: Prisma.ParticipantCreateNestedOneWithoutReceiverInput
@@ -696,6 +726,7 @@ export type ParticipantUncheckedCreateWithoutReceiverInput = {
   userId?: string | null
   name: string
   isOffline?: boolean
+  createdAt?: Date | string
   giver?: Prisma.ParticipantUncheckedCreateNestedOneWithoutReceiverInput
   exclusionsWho?: Prisma.ExclusionUncheckedCreateNestedManyWithoutWhoInput
   exclusionsWhom?: Prisma.ExclusionUncheckedCreateNestedManyWithoutWhomInput
@@ -721,6 +752,7 @@ export type ParticipantUpdateWithoutGiverInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   name?: Prisma.StringFieldUpdateOperationsInput | string
   isOffline?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   game?: Prisma.GameUpdateOneRequiredWithoutParticipantsNestedInput
   user?: Prisma.UserUpdateOneWithoutParticipationsNestedInput
   receiver?: Prisma.ParticipantUpdateOneWithoutGiverNestedInput
@@ -734,6 +766,7 @@ export type ParticipantUncheckedUpdateWithoutGiverInput = {
   userId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   name?: Prisma.StringFieldUpdateOperationsInput | string
   isOffline?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   receiverId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   exclusionsWho?: Prisma.ExclusionUncheckedUpdateManyWithoutWhoNestedInput
   exclusionsWhom?: Prisma.ExclusionUncheckedUpdateManyWithoutWhomNestedInput
@@ -754,6 +787,7 @@ export type ParticipantUpdateWithoutReceiverInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   name?: Prisma.StringFieldUpdateOperationsInput | string
   isOffline?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   game?: Prisma.GameUpdateOneRequiredWithoutParticipantsNestedInput
   user?: Prisma.UserUpdateOneWithoutParticipationsNestedInput
   giver?: Prisma.ParticipantUpdateOneWithoutReceiverNestedInput
@@ -767,6 +801,7 @@ export type ParticipantUncheckedUpdateWithoutReceiverInput = {
   userId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   name?: Prisma.StringFieldUpdateOperationsInput | string
   isOffline?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   giver?: Prisma.ParticipantUncheckedUpdateOneWithoutReceiverNestedInput
   exclusionsWho?: Prisma.ExclusionUncheckedUpdateManyWithoutWhoNestedInput
   exclusionsWhom?: Prisma.ExclusionUncheckedUpdateManyWithoutWhomNestedInput
@@ -776,6 +811,7 @@ export type ParticipantCreateWithoutExclusionsWhoInput = {
   id?: string
   name: string
   isOffline?: boolean
+  createdAt?: Date | string
   game: Prisma.GameCreateNestedOneWithoutParticipantsInput
   user?: Prisma.UserCreateNestedOneWithoutParticipationsInput
   receiver?: Prisma.ParticipantCreateNestedOneWithoutGiverInput
@@ -789,6 +825,7 @@ export type ParticipantUncheckedCreateWithoutExclusionsWhoInput = {
   userId?: string | null
   name: string
   isOffline?: boolean
+  createdAt?: Date | string
   receiverId?: string | null
   giver?: Prisma.ParticipantUncheckedCreateNestedOneWithoutReceiverInput
   exclusionsWhom?: Prisma.ExclusionUncheckedCreateNestedManyWithoutWhomInput
@@ -803,6 +840,7 @@ export type ParticipantCreateWithoutExclusionsWhomInput = {
   id?: string
   name: string
   isOffline?: boolean
+  createdAt?: Date | string
   game: Prisma.GameCreateNestedOneWithoutParticipantsInput
   user?: Prisma.UserCreateNestedOneWithoutParticipationsInput
   receiver?: Prisma.ParticipantCreateNestedOneWithoutGiverInput
@@ -816,6 +854,7 @@ export type ParticipantUncheckedCreateWithoutExclusionsWhomInput = {
   userId?: string | null
   name: string
   isOffline?: boolean
+  createdAt?: Date | string
   receiverId?: string | null
   giver?: Prisma.ParticipantUncheckedCreateNestedOneWithoutReceiverInput
   exclusionsWho?: Prisma.ExclusionUncheckedCreateNestedManyWithoutWhoInput
@@ -841,6 +880,7 @@ export type ParticipantUpdateWithoutExclusionsWhoInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   name?: Prisma.StringFieldUpdateOperationsInput | string
   isOffline?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   game?: Prisma.GameUpdateOneRequiredWithoutParticipantsNestedInput
   user?: Prisma.UserUpdateOneWithoutParticipationsNestedInput
   receiver?: Prisma.ParticipantUpdateOneWithoutGiverNestedInput
@@ -854,6 +894,7 @@ export type ParticipantUncheckedUpdateWithoutExclusionsWhoInput = {
   userId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   name?: Prisma.StringFieldUpdateOperationsInput | string
   isOffline?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   receiverId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   giver?: Prisma.ParticipantUncheckedUpdateOneWithoutReceiverNestedInput
   exclusionsWhom?: Prisma.ExclusionUncheckedUpdateManyWithoutWhomNestedInput
@@ -874,6 +915,7 @@ export type ParticipantUpdateWithoutExclusionsWhomInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   name?: Prisma.StringFieldUpdateOperationsInput | string
   isOffline?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   game?: Prisma.GameUpdateOneRequiredWithoutParticipantsNestedInput
   user?: Prisma.UserUpdateOneWithoutParticipationsNestedInput
   receiver?: Prisma.ParticipantUpdateOneWithoutGiverNestedInput
@@ -887,6 +929,7 @@ export type ParticipantUncheckedUpdateWithoutExclusionsWhomInput = {
   userId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   name?: Prisma.StringFieldUpdateOperationsInput | string
   isOffline?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   receiverId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   giver?: Prisma.ParticipantUncheckedUpdateOneWithoutReceiverNestedInput
   exclusionsWho?: Prisma.ExclusionUncheckedUpdateManyWithoutWhoNestedInput
@@ -897,6 +940,7 @@ export type ParticipantCreateManyUserInput = {
   gameId: string
   name: string
   isOffline?: boolean
+  createdAt?: Date | string
   receiverId?: string | null
 }
 
@@ -904,6 +948,7 @@ export type ParticipantUpdateWithoutUserInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   name?: Prisma.StringFieldUpdateOperationsInput | string
   isOffline?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   game?: Prisma.GameUpdateOneRequiredWithoutParticipantsNestedInput
   receiver?: Prisma.ParticipantUpdateOneWithoutGiverNestedInput
   giver?: Prisma.ParticipantUpdateOneWithoutReceiverNestedInput
@@ -916,6 +961,7 @@ export type ParticipantUncheckedUpdateWithoutUserInput = {
   gameId?: Prisma.StringFieldUpdateOperationsInput | string
   name?: Prisma.StringFieldUpdateOperationsInput | string
   isOffline?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   receiverId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   giver?: Prisma.ParticipantUncheckedUpdateOneWithoutReceiverNestedInput
   exclusionsWho?: Prisma.ExclusionUncheckedUpdateManyWithoutWhoNestedInput
@@ -927,6 +973,7 @@ export type ParticipantUncheckedUpdateManyWithoutUserInput = {
   gameId?: Prisma.StringFieldUpdateOperationsInput | string
   name?: Prisma.StringFieldUpdateOperationsInput | string
   isOffline?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   receiverId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
 }
 
@@ -935,6 +982,7 @@ export type ParticipantCreateManyGameInput = {
   userId?: string | null
   name: string
   isOffline?: boolean
+  createdAt?: Date | string
   receiverId?: string | null
 }
 
@@ -942,6 +990,7 @@ export type ParticipantUpdateWithoutGameInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   name?: Prisma.StringFieldUpdateOperationsInput | string
   isOffline?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   user?: Prisma.UserUpdateOneWithoutParticipationsNestedInput
   receiver?: Prisma.ParticipantUpdateOneWithoutGiverNestedInput
   giver?: Prisma.ParticipantUpdateOneWithoutReceiverNestedInput
@@ -954,6 +1003,7 @@ export type ParticipantUncheckedUpdateWithoutGameInput = {
   userId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   name?: Prisma.StringFieldUpdateOperationsInput | string
   isOffline?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   receiverId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   giver?: Prisma.ParticipantUncheckedUpdateOneWithoutReceiverNestedInput
   exclusionsWho?: Prisma.ExclusionUncheckedUpdateManyWithoutWhoNestedInput
@@ -965,6 +1015,7 @@ export type ParticipantUncheckedUpdateManyWithoutGameInput = {
   userId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   name?: Prisma.StringFieldUpdateOperationsInput | string
   isOffline?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   receiverId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
 }
 
@@ -1014,6 +1065,7 @@ export type ParticipantSelect<ExtArgs extends runtime.Types.Extensions.InternalA
   userId?: boolean
   name?: boolean
   isOffline?: boolean
+  createdAt?: boolean
   receiverId?: boolean
   game?: boolean | Prisma.GameDefaultArgs<ExtArgs>
   user?: boolean | Prisma.Participant$userArgs<ExtArgs>
@@ -1030,6 +1082,7 @@ export type ParticipantSelectCreateManyAndReturn<ExtArgs extends runtime.Types.E
   userId?: boolean
   name?: boolean
   isOffline?: boolean
+  createdAt?: boolean
   receiverId?: boolean
   game?: boolean | Prisma.GameDefaultArgs<ExtArgs>
   user?: boolean | Prisma.Participant$userArgs<ExtArgs>
@@ -1042,6 +1095,7 @@ export type ParticipantSelectUpdateManyAndReturn<ExtArgs extends runtime.Types.E
   userId?: boolean
   name?: boolean
   isOffline?: boolean
+  createdAt?: boolean
   receiverId?: boolean
   game?: boolean | Prisma.GameDefaultArgs<ExtArgs>
   user?: boolean | Prisma.Participant$userArgs<ExtArgs>
@@ -1054,10 +1108,11 @@ export type ParticipantSelectScalar = {
   userId?: boolean
   name?: boolean
   isOffline?: boolean
+  createdAt?: boolean
   receiverId?: boolean
 }
 
-export type ParticipantOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "gameId" | "userId" | "name" | "isOffline" | "receiverId", ExtArgs["result"]["participant"]>
+export type ParticipantOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "gameId" | "userId" | "name" | "isOffline" | "createdAt" | "receiverId", ExtArgs["result"]["participant"]>
 export type ParticipantInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   game?: boolean | Prisma.GameDefaultArgs<ExtArgs>
   user?: boolean | Prisma.Participant$userArgs<ExtArgs>
@@ -1094,6 +1149,7 @@ export type $ParticipantPayload<ExtArgs extends runtime.Types.Extensions.Interna
     userId: string | null
     name: string
     isOffline: boolean
+    createdAt: Date
     receiverId: string | null
   }, ExtArgs["result"]["participant"]>
   composites: {}
@@ -1529,6 +1585,7 @@ export interface ParticipantFieldRefs {
   readonly userId: Prisma.FieldRef<"Participant", 'String'>
   readonly name: Prisma.FieldRef<"Participant", 'String'>
   readonly isOffline: Prisma.FieldRef<"Participant", 'Boolean'>
+  readonly createdAt: Prisma.FieldRef<"Participant", 'DateTime'>
   readonly receiverId: Prisma.FieldRef<"Participant", 'String'>
 }
     

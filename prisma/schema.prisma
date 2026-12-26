@@ -56,6 +56,7 @@ model Participant {
   user      User?   @relation(fields: [userId], references: [id])
   name      String
   isOffline Boolean @default(false)
+  createdAt DateTime @default(now())
 
   // Santa logic: who gives to whom
   // receiverId points to the participant THIS participant gives a gift to

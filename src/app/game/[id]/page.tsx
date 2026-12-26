@@ -5,7 +5,8 @@ import { useParams, useRouter } from 'next/navigation';
 import { useTelegram } from '@/components/providers/telegram-provider';
 import { getGameDetails, removeOfflineParticipant, setGameArchived } from '@/app/actions/game';
 import { runDraw } from '@/app/actions/draw';
-import { canArchiveGame, canManageOfflineParticipant, canRenameGame, type LobbyGame } from '@/lib/game-access';
+import { canArchiveGame, canManageOfflineParticipant, canRenameGame, canRenameParticipant, type LobbyGame } from '@/lib/game-access';
+import { formatJoinedAt, parseJoinedAt } from '@/lib/participant-display';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
@@ -455,8 +456,14 @@ export default function GameLobbyPage() {
                           aria-hidden="true"
                         />
                       </div>
-                      <div className="min-w-0">
-                        <p className="font-medium break-words">{participant.name}</p>
+                      <div className="min-w-0 flex-1">
+                        <div className="flex items-start justify-between gap-2">
+                          <p className="font-medium break-words">{participant.name}</p>
+                          <time className="shrink-0 pt-0.5 text-xs text-muted-foreground" dateTime={parseJoinedAt(participant.joinedAt)?.toISOString()}>
+                            {formatJoinedAt(participant.joinedAt)}
+                          </time>
+                        </div>
+                        <p className="text-xs text-muted-foreground break-all">{participant.handle}</p>
                         <div className="mt-1 flex flex-wrap gap-1">
                           {isOrganizer ? (
                             <span className="inline-flex items-center gap-1 rounded bg-secondary px-1.5 py-0.5 text-xs text-muted-foreground">
@@ -476,17 +483,22 @@ export default function GameLobbyPage() {
 
                     {isDraft && isCreator && !rosterLocked ? (
                       <div className="flex shrink-0 items-center gap-1">
+                        {canRenameParticipant({
+                          isCreator,
+                          status: game.status,
+                        }) ? (
+                          <EditOfflineParticipantDialog
+                            gameId={game.id}
+                            participant={participant}
+                            onSuccess={loadGame}
+                          />
+                        ) : null}
                         {canManageOfflineParticipant({
                           isCreator,
                           status: game.status,
                           isOffline: participant.isOffline,
                         }) ? (
                           <>
-                            <EditOfflineParticipantDialog
-                              gameId={game.id}
-                              participant={participant}
-                              onSuccess={loadGame}
-                            />
                             <Button
                               type="button"
                               variant="outline"

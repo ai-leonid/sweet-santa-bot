@@ -69,7 +69,7 @@ export function EditOfflineParticipantDialog({
       </DialogTrigger>
       <DialogContent>
         <DialogHeader>
-          <DialogTitle>Имя оффлайн-участника</DialogTitle>
+          <DialogTitle>Имя участника</DialogTitle>
         </DialogHeader>
         <form onSubmit={handleSubmit} className="space-y-4 py-4">
           <div className="space-y-2">
@@ -77,7 +77,7 @@ export function EditOfflineParticipantDialog({
             <Input
               id={`offline-name-${participant.id}`}
               value={name}
-              maxLength={40}
+              maxLength={80}
               onChange={(event) => setName(event.target.value)}
               disabled={isLoading}
             />

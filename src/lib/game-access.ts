@@ -17,6 +17,8 @@ export type LobbyParticipant = {
   gameId: string;
   userId: string | null;
   name: string;
+  handle: string;
+  joinedAt: Date | string;
   isOffline: boolean;
 };
 
@@ -60,6 +62,8 @@ export function toLobbyGame(input: {
       gameId: participant.gameId,
       userId: participant.userId,
       name: participant.name,
+      handle: participant.handle,
+      joinedAt: participant.joinedAt,
       isOffline: participant.isOffline,
     })),
   };
@@ -88,6 +92,13 @@ export function canManageOfflineParticipant(input: {
   isOffline: boolean;
 }): boolean {
   return input.isCreator && input.status === 'DRAFT' && input.isOffline;
+}
+
+export function canRenameParticipant(input: {
+  isCreator: boolean;
+  status: 'DRAFT' | 'STARTED' | 'COMPLETED';
+}): boolean {
+  return input.isCreator && input.status === 'DRAFT';
 }
 
 export function canRenameGame(isCreator: boolean): boolean {

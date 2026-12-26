@@ -38,7 +38,7 @@ prisma/
 
 - **User** - Telegram-пользователь (`telegramId` уникален)
 - **Game** - комната жеребьевки: `DRAFT`, после жеребьевки `COMPLETED`. `inviteCode` для deep-link. `archivedAt` ставит создатель после жеребьевки, список у всех участников делится на активные и архив
-- **Participant** - участник игры. `userId = null` и `isOffline = true` для оффлайн-игрока. `receiverId` - кому дарит этот участник. Unique `(gameId, userId)`
+- **Participant** - участник игры. `userId = null` и `isOffline = true` для оффлайн-игрока. `receiverId` - кому дарит этот участник. `createdAt` - время входа в игру. Unique `(gameId, userId)`
 - **Exclusion** - стоп-лист: `who` не дарит `whom`. Unique `(whoId, whomId)`. Меняет только создатель
 - **HolidayProgress** - косметический прогресс секретов на пользователя и сезон. Не связан с парами, приглашениями и конкретными играми
 

@@ -4,6 +4,7 @@ import { prisma } from '@/lib/prisma';
 import { getCurrentUser } from './auth';
 import { findDrawAssignment } from '@/lib/draw-assignment';
 import { canViewParticipantResult } from '@/lib/game-access';
+import { resolveParticipantDisplayName } from '@/lib/participant-display';
 import { parseId } from '@/lib/validation';
 
 export type DrawResult = {
@@ -143,7 +144,20 @@ export async function getParticipantResult(
 
     const participant = await prisma.participant.findUnique({
       where: { id: parsedParticipantId.value },
-      include: { receiver: true },
+      include: {
+        receiver: {
+          include: {
+            user: {
+              select: {
+                firstName: true,
+                lastName: true,
+                username: true,
+                telegramId: true,
+              },
+            },
+          },
+        },
+      },
     });
 
     if (!participant) return { success: false, error: 'Participant not found' };
@@ -165,7 +179,20 @@ export async function getParticipantResult(
       return { success: false, error: 'No giftee assigned (Error)' };
     }
 
-    return { success: true, receiver: { name: participant.receiver.name } };
+    return {
+      success: true,
+      receiver: {
+        name: resolveParticipantDisplayName({
+          storedName: participant.receiver.name,
+          firstName: participant.receiver.user?.firstName,
+          lastName: participant.receiver.user?.lastName,
+          username: participant.receiver.user?.username,
+          telegramId: participant.receiver.user?.telegramId,
+          isOffline: participant.receiver.isOffline,
+          participantId: participant.receiver.id,
+        }),
+      },
+    };
   } catch (error) {
     console.error('Get result error:', error);
     return { success: false, error: 'Failed to fetch result' };

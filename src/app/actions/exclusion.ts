@@ -4,6 +4,11 @@ import { prisma } from '@/lib/prisma';
 import { getCurrentUser } from './auth';
 import type { Exclusion } from '@/app/generated/prisma/client';
 import { canManageExclusions } from '@/lib/game-access';
+import {
+  participantCaption,
+  participantHandle,
+  resolveParticipantDisplayName,
+} from '@/lib/participant-display';
 import { parseId } from '@/lib/validation';
 
 export type AddExclusionResult = {
@@ -210,12 +215,48 @@ export async function getExclusions(initData: string, gameId: string, participan
             },
             include: {
                 whom: {
-                    select: { name: true }
+                    select: {
+                      id: true,
+                      name: true,
+                      isOffline: true,
+                      user: {
+                        select: {
+                          firstName: true,
+                          lastName: true,
+                          username: true,
+                          telegramId: true,
+                        },
+                      },
+                    },
                 }
             }
         });
 
-        return { success: true, exclusions };
+        return {
+          success: true,
+          exclusions: exclusions.map((exclusion) => ({
+            ...exclusion,
+            whom: {
+              name: participantCaption(
+                resolveParticipantDisplayName({
+                  storedName: exclusion.whom.name,
+                  firstName: exclusion.whom.user?.firstName,
+                  lastName: exclusion.whom.user?.lastName,
+                  username: exclusion.whom.user?.username,
+                  telegramId: exclusion.whom.user?.telegramId,
+                  isOffline: exclusion.whom.isOffline,
+                  participantId: exclusion.whom.id,
+                }),
+                participantHandle({
+                  username: exclusion.whom.user?.username,
+                  telegramId: exclusion.whom.user?.telegramId,
+                  participantId: exclusion.whom.id,
+                  isOffline: exclusion.whom.isOffline,
+                }),
+              ),
+            },
+          })),
+        };
 
     } catch (error) {
         console.error('Get exclusions error:', error);
