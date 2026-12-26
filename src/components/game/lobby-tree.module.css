@@ -64,18 +64,6 @@
   color: var(--foreground);
 }
 
-.pager {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
-}
-
-.pagerBtn {
-  min-width: 44px;
-  min-height: 44px;
-}
-
 .treeBtn {
   position: absolute;
   inset: 0;

@@ -1,7 +1,23 @@
 import type { LobbyGame } from '@/lib/game-access';
 
-export const TREE_PAGE_SIZE = 6;
+export const TREE_TOY_SLOT_COUNT = 6;
 export const TOY_BADGE_COUNT = 4;
+
+const TOY_SLOTS = [
+  { left: 34, top: 40 },
+  { left: 66, top: 40 },
+  { left: 24, top: 58 },
+  { left: 76, top: 58 },
+  { left: 38, top: 74 },
+  { left: 62, top: 74 },
+] as const;
+
+const TOY_STACK_SHIFT_X = 6;
+const TOY_STACK_SHIFT_Y = 3;
+
+function clampToyPercent(value: number): number {
+  return Math.min(88, Math.max(12, value));
+}
 
 export function getTreeState(count: number, status: LobbyGame['status']) {
   const safeCount = Math.max(0, count);
@@ -9,21 +25,19 @@ export function getTreeState(count: number, status: LobbyGame['status']) {
     hasLights: safeCount >= 2,
     hasStar: safeCount >= 3,
     hasGifts: status === 'COMPLETED',
-    pageCount: safeCount === 0 ? 0 : Math.ceil(safeCount / TREE_PAGE_SIZE),
   };
 }
 
-export function getTreePageItems<T>(items: T[], page: number): T[] {
-  if (page < 0) return [];
-  const start = page * TREE_PAGE_SIZE;
-  return items.slice(start, start + TREE_PAGE_SIZE);
-}
-
-export function formatTreePageLabel(page: number, count: number): string {
-  if (count <= 0) return '0 из 0';
-  const from = page * TREE_PAGE_SIZE + 1;
-  const to = Math.min(count, (page + 1) * TREE_PAGE_SIZE);
-  return `${from}-${to} из ${count}`;
+export function getToyPlacement(index: number): { left: string; top: string } {
+  const safeIndex = Number.isFinite(index) ? Math.max(0, Math.floor(index)) : 0;
+  const slot = TOY_SLOTS[safeIndex % TREE_TOY_SLOT_COUNT];
+  if (!slot) return { left: '50%', top: '50%' };
+  const stack = Math.floor(safeIndex / TREE_TOY_SLOT_COUNT);
+  // лишние шары сдвигаем к центру, чтобы они выглядывали из-под соседей
+  const towardCenter = slot.left < 50 ? 1 : -1;
+  const left = clampToyPercent(slot.left + stack * TOY_STACK_SHIFT_X * towardCenter);
+  const top = clampToyPercent(slot.top + stack * TOY_STACK_SHIFT_Y);
+  return { left: `${left}%`, top: `${top}%` };
 }
 
 export function findNewParticipantIds(
@@ -41,11 +55,4 @@ export function toyBadgeIndex(participantId: string): number {
     hash = (hash * 31 + participantId.charCodeAt(index)) >>> 0;
   }
   return hash % TOY_BADGE_COUNT;
-}
-
-export function clampTreePage(page: number, pageCount: number): number {
-  if (pageCount <= 0) return 0;
-  if (page < 0) return 0;
-  if (page >= pageCount) return pageCount - 1;
-  return page;
 }

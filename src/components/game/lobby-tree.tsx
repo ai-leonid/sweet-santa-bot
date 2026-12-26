@@ -1,29 +1,17 @@
 'use client';
 
-import { useMemo, useState } from 'react';
+import { useMemo } from 'react';
 import type { LobbyGame, LobbyParticipant } from '@/lib/game-access';
 import {
-  clampTreePage,
-  formatTreePageLabel,
-  getTreePageItems,
+  getToyPlacement,
   getTreeState,
   toyBadgeIndex,
 } from '@/lib/holiday/tree';
 import { TreeSecretSlot } from '@/components/holiday/secret-scene';
 import { useHolidayTap } from '@/components/holiday/holiday-tap';
 import { useHoliday } from '@/components/providers/holiday-provider';
-import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
 import styles from './lobby-tree.module.css';
-
-const TOY_SLOTS = [
-  { left: '34%', top: '40%' },
-  { left: '66%', top: '40%' },
-  { left: '24%', top: '58%' },
-  { left: '76%', top: '58%' },
-  { left: '38%', top: '74%' },
-  { left: '62%', top: '74%' },
-] as const;
 
 const TOY_COLORS = [
   'var(--holiday-cranberry)',
@@ -119,12 +107,6 @@ export function LobbyTree({
   onSelect,
 }: LobbyTreeProps) {
   const treeState = getTreeState(participants.length, status);
-  const [page, setPage] = useState(0);
-  const safePage = clampTreePage(page, treeState.pageCount);
-  const pageItems = useMemo(
-    () => getTreePageItems(participants, safePage),
-    [participants, safePage],
-  );
   const selected = participants.find((participant) => participant.id === selectedId) ?? null;
   const newIdSet = useMemo(() => new Set(newIds), [newIds]);
   const { tapSecret, secrets, resolvedMotion } = useHoliday();
@@ -146,9 +128,8 @@ export function LobbyTree({
           onClick={() => tapSecret('disco', participants.length)}
           {...treeTap.tapProps}
         />
-        {pageItems.map((participant, index) => {
-          const slot = TOY_SLOTS[index];
-          if (!slot) return null;
+        {participants.map((participant, index) => {
+          const slot = getToyPlacement(index);
           const badge = toyBadgeIndex(participant.id);
           return (
             <button
@@ -159,7 +140,11 @@ export function LobbyTree({
                 selectedId === participant.id && styles.toySelected,
                 newIdSet.has(participant.id) && styles.toyNew,
               )}
-              style={{ left: slot.left, top: slot.top }}
+              style={{
+                left: slot.left,
+                top: slot.top,
+                zIndex: selectedId === participant.id ? 40 : 2 + index,
+              }}
               aria-pressed={selectedId === participant.id}
               aria-label={`Игрушка участника ${participant.name}`}
               onClick={() => onSelect(participant.id)}
@@ -178,31 +163,6 @@ export function LobbyTree({
       <p className={styles.caption}>
         {selected ? selected.name : 'Нажмите на игрушку, чтобы увидеть имя'}
       </p>
-      {treeState.pageCount > 1 ? (
-        <div className={styles.pager}>
-          <Button
-            type="button"
-            variant="outline"
-            className={styles.pagerBtn}
-            onClick={() => setPage(safePage - 1)}
-            disabled={safePage === 0}
-          >
-            Назад
-          </Button>
-          <span className="text-sm text-muted-foreground">
-            {formatTreePageLabel(safePage, participants.length)}
-          </span>
-          <Button
-            type="button"
-            variant="outline"
-            className={styles.pagerBtn}
-            onClick={() => setPage(safePage + 1)}
-            disabled={safePage >= treeState.pageCount - 1}
-          >
-            Дальше
-          </Button>
-        </div>
-      ) : null}
     </div>
   );
 }

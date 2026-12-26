@@ -1,10 +1,9 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 import {
-  TREE_PAGE_SIZE,
+  TREE_TOY_SLOT_COUNT,
   findNewParticipantIds,
-  formatTreePageLabel,
-  getTreePageItems,
+  getToyPlacement,
   getTreeState,
   toyBadgeIndex,
 } from '../src/lib/holiday/tree';
@@ -15,7 +14,6 @@ describe('getTreeState', () => {
       hasLights: false,
       hasStar: false,
       hasGifts: false,
-      pageCount: 0,
     });
   });
 
@@ -24,7 +22,6 @@ describe('getTreeState', () => {
       hasLights: false,
       hasStar: false,
       hasGifts: false,
-      pageCount: 1,
     });
   });
 
@@ -33,7 +30,6 @@ describe('getTreeState', () => {
       hasLights: true,
       hasStar: false,
       hasGifts: false,
-      pageCount: 1,
     });
   });
 
@@ -48,35 +44,32 @@ describe('getTreeState', () => {
     assert.equal(getTreeState(4, 'DRAFT').hasGifts, false);
     assert.equal(getTreeState(4, 'STARTED').hasGifts, false);
   });
-
-  it('делит игрушки на страницы по 6, не ограничивая число игроков', () => {
-    assert.equal(TREE_PAGE_SIZE, 6);
-    assert.equal(getTreeState(6, 'DRAFT').pageCount, 1);
-    assert.equal(getTreeState(7, 'DRAFT').pageCount, 2);
-    assert.equal(getTreeState(12, 'DRAFT').pageCount, 2);
-    assert.equal(getTreeState(30, 'DRAFT').pageCount, 5);
-  });
 });
 
-describe('getTreePageItems', () => {
-  it('сохраняет исходный порядок и отдает не больше шести игрушек', () => {
-    const ids = Array.from({ length: 18 }, (_, index) => `p${index + 1}`);
-    assert.deepEqual(getTreePageItems(ids, 0), ids.slice(0, 6));
-    assert.deepEqual(getTreePageItems(ids, 1), ids.slice(6, 12));
-    assert.deepEqual(getTreePageItems(ids, 2), ids.slice(12, 18));
+describe('getToyPlacement', () => {
+  it('первые шесть игрушек стоят на прежних местах без сдвига', () => {
+    assert.equal(TREE_TOY_SLOT_COUNT, 6);
+    assert.deepEqual(getToyPlacement(0), { left: '34%', top: '40%' });
+    assert.deepEqual(getToyPlacement(1), { left: '66%', top: '40%' });
+    assert.deepEqual(getToyPlacement(2), { left: '24%', top: '58%' });
+    assert.deepEqual(getToyPlacement(3), { left: '76%', top: '58%' });
+    assert.deepEqual(getToyPlacement(4), { left: '38%', top: '74%' });
+    assert.deepEqual(getToyPlacement(5), { left: '62%', top: '74%' });
   });
 
-  it('на неизвестной странице возвращает пустой набор', () => {
-    assert.deepEqual(getTreePageItems(['a', 'b'], 3), []);
+  it('седьмая и дальше висят поверх первых слотов со сдвигом', () => {
+    const first = getToyPlacement(0);
+    const seventh = getToyPlacement(6);
+    assert.notDeepEqual(seventh, first);
+    assert.equal(seventh.top, '43%');
+    assert.equal(getToyPlacement(7).top, '43%');
+    assert.equal(getToyPlacement(12).top, '46%');
   });
-});
 
-describe('formatTreePageLabel', () => {
-  it('подписывает набор как 1-6 из 18', () => {
-    assert.equal(formatTreePageLabel(0, 18), '1-6 из 18');
-    assert.equal(formatTreePageLabel(1, 18), '7-12 из 18');
-    assert.equal(formatTreePageLabel(2, 18), '13-18 из 18');
-    assert.equal(formatTreePageLabel(0, 4), '1-4 из 4');
+  it('для любого числа участников дает место каждой игрушке', () => {
+    const places = Array.from({ length: 18 }, (_, index) => getToyPlacement(index));
+    assert.equal(places.length, 18);
+    assert.equal(new Set(places.map((place) => `${place.left}:${place.top}`)).size >= 6, true);
   });
 });
 
