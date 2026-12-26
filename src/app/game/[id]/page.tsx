@@ -25,7 +25,7 @@ import { HolidayDecor } from '@/components/holiday/holiday-decor';
 import { gameStatusLabel } from '@/lib/holiday/game-style';
 import { inviteShareText } from '@/lib/holiday/copy';
 import { useHoliday, useSecretsPage } from '@/components/providers/holiday-provider';
-import { findNewParticipantIds, toyBadgeIndex } from '@/lib/holiday/tree';
+import { TOY_COLORS, findNewParticipantIds, toyColorIndex } from '@/lib/holiday/tree';
 import {
   DRAW_CONFIRM_TEXT,
   createDrawSceneState,
@@ -450,12 +450,7 @@ export default function GameLobbyPage() {
                         <span
                           className="absolute -right-0.5 -bottom-0.5 h-2.5 w-2.5 rounded-full border border-card"
                           style={{
-                            background: [
-                              'var(--holiday-cranberry)',
-                              'var(--holiday-gold)',
-                              'var(--holiday-pine)',
-                              'var(--holiday-ribbon)',
-                            ][toyBadgeIndex(participant.id)],
+                            background: TOY_COLORS[toyColorIndex(participant.id)],
                           }}
                           aria-hidden="true"
                         />

@@ -3,22 +3,17 @@
 import { useMemo } from 'react';
 import type { LobbyGame, LobbyParticipant } from '@/lib/game-access';
 import {
+  TOY_COLORS,
   getToyPlacement,
   getTreeState,
   toyBadgeIndex,
+  toyColorIndex,
 } from '@/lib/holiday/tree';
 import { TreeSecretSlot } from '@/components/holiday/secret-scene';
 import { useHolidayTap } from '@/components/holiday/holiday-tap';
 import { useHoliday } from '@/components/providers/holiday-provider';
 import { cn } from '@/lib/utils';
 import styles from './lobby-tree.module.css';
-
-const TOY_COLORS = [
-  'var(--holiday-cranberry)',
-  'var(--holiday-gold)',
-  'var(--holiday-pine)',
-  'var(--holiday-ribbon)',
-] as const;
 
 const TOY_MARKS = ['*', '+', 'o', 'x'] as const;
 
@@ -150,6 +145,7 @@ export function LobbyTree({
         {participants.map((participant, index) => {
           const slot = getToyPlacement(index);
           const badge = toyBadgeIndex(participant.id);
+          const color = toyColorIndex(participant.id);
           return (
             <button
               key={participant.id}
@@ -171,7 +167,7 @@ export function LobbyTree({
             >
               <span
                 className={styles.toyMark}
-                style={{ background: TOY_COLORS[badge] }}
+                style={{ background: TOY_COLORS[color] }}
               >
                 {TOY_MARKS[badge]}
               </span>

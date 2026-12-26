@@ -2,6 +2,17 @@ import type { LobbyGame } from '@/lib/game-access';
 
 export const TREE_TOY_SLOT_COUNT = 6;
 export const TOY_BADGE_COUNT = 4;
+export const TOY_COLOR_COUNT = 8;
+export const TOY_COLORS = [
+  'var(--holiday-toy-cranberry)',
+  'var(--holiday-toy-gold)',
+  'var(--holiday-toy-fir)',
+  'var(--holiday-toy-sky)',
+  'var(--holiday-toy-violet)',
+  'var(--holiday-toy-orange)',
+  'var(--holiday-toy-berry)',
+  'var(--holiday-toy-silver)',
+] as const;
 
 const TOY_SLOTS = [
   { left: 34, top: 40 },
@@ -49,10 +60,18 @@ export function findNewParticipantIds(
   return nextIds.filter((id) => !previous.has(id));
 }
 
-export function toyBadgeIndex(participantId: string): number {
+function participantHash(participantId: string): number {
   let hash = 0;
   for (let index = 0; index < participantId.length; index += 1) {
     hash = (hash * 31 + participantId.charCodeAt(index)) >>> 0;
   }
-  return hash % TOY_BADGE_COUNT;
+  return hash;
+}
+
+export function toyBadgeIndex(participantId: string): number {
+  return participantHash(participantId) % TOY_BADGE_COUNT;
+}
+
+export function toyColorIndex(participantId: string): number {
+  return participantHash(participantId) % TOY_COLOR_COUNT;
 }

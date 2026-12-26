@@ -1,11 +1,14 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 import {
+  TOY_COLORS,
+  TOY_COLOR_COUNT,
   TREE_TOY_SLOT_COUNT,
   findNewParticipantIds,
   getToyPlacement,
   getTreeState,
   toyBadgeIndex,
+  toyColorIndex,
 } from '../src/lib/holiday/tree';
 
 describe('getTreeState', () => {
@@ -91,5 +94,27 @@ describe('toyBadgeIndex', () => {
   it('дает один и тот же значок одному участнику', () => {
     assert.equal(toyBadgeIndex('part-42'), toyBadgeIndex('part-42'));
     assert.equal(toyBadgeIndex('part-42') >= 0 && toyBadgeIndex('part-42') <= 3, true);
+  });
+});
+
+describe('toyColorIndex', () => {
+  it('палитра игрушек содержит 8 разных цветов', () => {
+    assert.equal(TOY_COLOR_COUNT, 8);
+    assert.equal(TOY_COLORS.length, 8);
+    assert.equal(new Set(TOY_COLORS).size, 8);
+  });
+
+  it('дает один и тот же цвет одному участнику', () => {
+    assert.equal(toyColorIndex('part-42'), toyColorIndex('part-42'));
+    const index = toyColorIndex('part-42');
+    assert.equal(index >= 0 && index < TOY_COLOR_COUNT, true);
+  });
+
+  it('на большой выборке id встречаются все 8 цветов', () => {
+    const seen = new Set<number>();
+    for (let index = 0; index < 200; index += 1) {
+      seen.add(toyColorIndex(`part-${index}`));
+    }
+    assert.equal(seen.size, 8);
   });
 });
