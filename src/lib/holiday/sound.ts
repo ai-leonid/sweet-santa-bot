@@ -34,6 +34,7 @@ export function sfxForSecretOverlay(id: string | undefined): HolidaySfx | null {
 }
 
 const MUSIC_SRC = '/holiday/audio/winter.wav';
+export const HOLIDAY_MUSIC_VOLUME = 0.35;
 
 let musicEl: HTMLAudioElement | null = null;
 const sfxEls = new Map<HolidaySfx, HTMLAudioElement>();
@@ -182,6 +183,7 @@ export function syncHolidayMusic(prefs: SoundPrefs, isVisible: boolean): void {
       musicEl.loop = true;
       musicEl.preload = 'auto';
     }
+    musicEl.volume = HOLIDAY_MUSIC_VOLUME;
     void musicEl.play().catch(() => {});
   } catch {
     // сбой фона не должен ломать игру

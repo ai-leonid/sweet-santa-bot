@@ -1,7 +1,9 @@
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { describe, it } from 'node:test';
 import {
   DEFAULT_SOUND_PREFS,
+  HOLIDAY_MUSIC_VOLUME,
   readSoundPreference,
   fadeSfxVolume,
   holidaySfxSrc,
@@ -13,6 +15,34 @@ import {
 } from '../src/lib/holiday/sound';
 import type { HolidayStorage } from '../src/lib/holiday/progress';
 import { canUseHapticFeedback, playSuccessHaptic } from '../src/lib/holiday/haptic';
+
+function readPcmWav(filePath: string): { duration: number; samples: Float64Array } {
+  const buf = readFileSync(filePath);
+  const sampleRate = buf.readUInt32LE(24);
+  const bits = buf.readUInt16LE(34);
+  const dataSize = buf.readUInt32LE(40);
+  assert.equal(bits, 16);
+  const count = dataSize / 2;
+  const samples = new Float64Array(count);
+  for (let i = 0; i < count; i += 1) {
+    samples[i] = buf.readInt16LE(44 + i * 2) / 32767;
+  }
+  return { duration: count / sampleRate, samples };
+}
+
+function rmsWindows(samples: Float64Array, windowCount: number): number[] {
+  const win = Math.floor(samples.length / windowCount);
+  const windows: number[] = [];
+  for (let w = 0; w < windowCount; w += 1) {
+    let sumSq = 0;
+    for (let i = 0; i < win; i += 1) {
+      const sample = samples[w * win + i] ?? 0;
+      sumSq += sample * sample;
+    }
+    windows.push(Math.sqrt(sumSq / win));
+  }
+  return windows;
+}
 
 function memoryStorage(initial: Record<string, string> = {}): HolidayStorage {
   const data = { ...initial };
@@ -63,6 +93,22 @@ describe('holiday sound prefs', () => {
     assert.equal(fadeSfxVolume(400, 800), 0.5);
     assert.equal(fadeSfxVolume(800, 800), 0);
     assert.equal(fadeSfxVolume(1200, 800), 0);
+  });
+
+  it('держит тихий фон ниже эффектов', () => {
+    assert.equal(HOLIDAY_MUSIC_VOLUME, 0.35);
+  });
+
+  it('зимний фон длится около 20 секунд и не держит постоянный гул', () => {
+    const wav = readPcmWav('public/holiday/audio/winter.wav');
+    assert.ok(wav.duration >= 16 && wav.duration <= 24);
+
+    const windows = rmsWindows(wav.samples, 24);
+    const min = Math.min(...windows);
+    const max = Math.max(...windows);
+    assert.ok(max > 0.04);
+    // у гула окна почти одинаковые, у мелодии есть тихие и громкие куски
+    assert.ok(min / max < 0.72);
   });
 
   it('пропускает вибрацию, если она выключена в настройках', () => {
