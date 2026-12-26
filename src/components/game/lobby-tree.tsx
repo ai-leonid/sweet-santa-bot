@@ -10,17 +10,19 @@ import {
   toyBadgeIndex,
 } from '@/lib/holiday/tree';
 import { TreeSecretSlot } from '@/components/holiday/secret-scene';
+import { useHolidayTap } from '@/components/holiday/holiday-tap';
+import { useHoliday } from '@/components/providers/holiday-provider';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
 import styles from './lobby-tree.module.css';
 
 const TOY_SLOTS = [
-  { left: '32%', top: '42%' },
-  { left: '68%', top: '42%' },
-  { left: '22%', top: '62%' },
-  { left: '78%', top: '62%' },
-  { left: '38%', top: '78%' },
-  { left: '62%', top: '78%' },
+  { left: '34%', top: '40%' },
+  { left: '66%', top: '40%' },
+  { left: '24%', top: '58%' },
+  { left: '76%', top: '58%' },
+  { left: '38%', top: '74%' },
+  { left: '62%', top: '74%' },
 ] as const;
 
 const TOY_COLORS = [
@@ -51,28 +53,42 @@ function TreeDrawing({
 }) {
   return (
     <svg className={styles.svg} viewBox="0 0 240 148" aria-hidden="true">
-      <ellipse cx="120" cy="136" rx="78" ry="8" fill="color-mix(in srgb, var(--holiday-snow) 70%, var(--muted))" />
-      <rect x="110" y="112" width="20" height="22" rx="3" fill="#8a5a32" />
-      <path d="M120 18 L168 78 H72 Z" fill="var(--holiday-pine)" />
-      <path d="M120 40 L182 104 H58 Z" fill="var(--holiday-pine)" />
-      <path d="M120 64 L196 124 H44 Z" fill="var(--holiday-pine)" />
-      <path d="M92 50 L120 28 L128 50 Z" fill="color-mix(in srgb, var(--holiday-snow) 85%, transparent)" />
-      <path d="M78 86 L108 62 L96 90 Z" fill="color-mix(in srgb, var(--holiday-snow) 80%, transparent)" />
-      <path d="M148 96 L176 70 L168 102 Z" fill="color-mix(in srgb, var(--holiday-snow) 80%, transparent)" />
+      <ellipse cx="120" cy="138" rx="86" ry="8" fill="color-mix(in srgb, var(--holiday-snow) 78%, var(--muted))" />
+      <ellipse cx="120" cy="136" rx="62" ry="5" fill="color-mix(in srgb, var(--holiday-snow) 55%, transparent)" />
+      <path d="M112 108 h16 l3 26 h-22 z" fill="#7a4b28" />
+      <path d="M116 110 h8 v22 h-8 z" fill="#9a6236" />
+      <path
+        d="M120 20 C132 34 150 42 168 50 C150 54 140 58 134 66 C152 74 176 86 194 98 C168 100 150 106 140 114 C162 120 186 128 204 136 L36 136 C54 128 78 120 100 114 C90 106 72 100 46 98 C64 86 88 74 106 66 C100 58 90 54 72 50 C90 42 108 34 120 20 Z"
+        fill="color-mix(in srgb, var(--holiday-pine) 78%, #0b2a20)"
+      />
+      <path
+        d="M120 26 C130 38 146 46 160 54 C146 57 136 62 130 70 C146 78 168 88 184 100 C162 102 146 108 136 116 C154 121 174 128 190 134 L50 134 C66 128 86 121 104 116 C94 108 78 102 56 100 C72 88 94 78 110 70 C104 62 94 57 80 54 C94 46 110 38 120 26 Z"
+        fill="var(--holiday-pine)"
+      />
+      <path
+        d="M120 34 C128 44 140 50 152 56 C140 59 132 64 128 72 C140 78 156 86 168 96 C150 98 138 104 130 110 C144 114 158 120 170 126 L70 126 C82 120 96 114 110 110 C102 104 90 98 72 96 C84 86 100 78 112 72 C108 64 100 59 88 56 C100 50 112 44 120 34 Z"
+        fill="color-mix(in srgb, var(--holiday-pine) 82%, #d7f3e4)"
+      />
+      <path d="M92 52 C104 44 116 40 122 36 C118 46 108 52 96 56 Z" fill="color-mix(in srgb, var(--holiday-snow) 88%, transparent)" />
+      <path d="M74 84 C88 74 100 68 108 64 C102 76 90 84 76 90 Z" fill="color-mix(in srgb, var(--holiday-snow) 82%, transparent)" />
+      <path d="M150 92 C164 82 176 78 186 76 C178 88 166 96 150 100 Z" fill="color-mix(in srgb, var(--holiday-snow) 82%, transparent)" />
+      <path d="M58 118 C78 110 96 108 108 108 C94 116 78 122 60 124 Z" fill="color-mix(in srgb, var(--holiday-snow) 70%, transparent)" />
       {hasLights ? (
         <g className={styles.lights}>
-          <circle cx="96" cy="70" r="4" fill="var(--holiday-lights)" />
-          <circle cx="120" cy="62" r="4" fill="var(--holiday-cranberry)" />
-          <circle cx="146" cy="72" r="4" fill="var(--holiday-lights)" />
-          <circle cx="84" cy="96" r="4" fill="var(--holiday-cranberry)" />
-          <circle cx="120" cy="90" r="4" fill="var(--holiday-lights)" />
-          <circle cx="156" cy="98" r="4" fill="var(--holiday-cranberry)" />
+          <path d="M78 78 C96 70 120 68 144 78 C160 84 170 94 176 104" fill="none" stroke="color-mix(in srgb, var(--holiday-gold) 55%, transparent)" strokeWidth="1.4" />
+          <path d="M70 104 C92 96 120 94 150 104 C164 110 174 118 180 124" fill="none" stroke="color-mix(in srgb, var(--holiday-gold) 55%, transparent)" strokeWidth="1.4" />
+          <circle cx="96" cy="74" r="3.6" fill="var(--holiday-lights)" />
+          <circle cx="120" cy="68" r="3.6" fill="var(--holiday-cranberry)" />
+          <circle cx="146" cy="76" r="3.6" fill="var(--holiday-lights)" />
+          <circle cx="86" cy="100" r="3.6" fill="var(--holiday-cranberry)" />
+          <circle cx="120" cy="96" r="3.6" fill="var(--holiday-lights)" />
+          <circle cx="156" cy="102" r="3.6" fill="var(--holiday-cranberry)" />
         </g>
       ) : null}
       {hasStar ? (
         <path
           className={styles.starGlow}
-          d="M120 8 l4.2 8.6 9.5.9-7.2 6.3 2.2 9.3-8.7-4.8-8.7 4.8 2.2-9.3-7.2-6.3 9.5-.9z"
+          d="M120 6 l4.4 9 10 .9-7.6 6.6 2.3 9.8-9.1-5-9.1 5 2.3-9.8-7.6-6.6 10-.9z"
           fill="var(--holiday-gold)"
         />
       ) : (
@@ -80,12 +96,15 @@ function TreeDrawing({
       )}
       {hasGifts ? (
         <g>
-          <rect x="78" y="118" width="22" height="16" rx="2" fill="var(--holiday-cranberry)" />
-          <rect x="87" y="118" width="4" height="16" fill="var(--holiday-gold)" />
-          <rect x="108" y="122" width="18" height="12" rx="2" fill="var(--holiday-pine)" />
-          <rect x="115" y="122" width="4" height="12" fill="var(--holiday-gold)" />
-          <rect x="136" y="118" width="22" height="16" rx="2" fill="var(--holiday-gold)" />
-          <rect x="145" y="118" width="4" height="16" fill="var(--holiday-cranberry)" />
+          <rect x="74" y="120" width="24" height="16" rx="2" fill="var(--holiday-cranberry)" />
+          <rect x="84" y="120" width="4" height="16" fill="var(--holiday-gold)" />
+          <rect x="78" y="116" width="16" height="6" rx="2" fill="var(--holiday-gold)" />
+          <rect x="106" y="124" width="20" height="12" rx="2" fill="var(--holiday-pine)" />
+          <rect x="114" y="124" width="4" height="12" fill="var(--holiday-gold)" />
+          <rect x="110" y="120" width="12" height="5" rx="2" fill="var(--holiday-cranberry)" />
+          <rect x="138" y="120" width="24" height="16" rx="2" fill="var(--holiday-gold)" />
+          <rect x="148" y="120" width="4" height="16" fill="var(--holiday-cranberry)" />
+          <rect x="142" y="116" width="16" height="6" rx="2" fill="var(--holiday-cranberry)" />
         </g>
       ) : null}
     </svg>
@@ -108,14 +127,24 @@ export function LobbyTree({
   );
   const selected = participants.find((participant) => participant.id === selectedId) ?? null;
   const newIdSet = useMemo(() => new Set(newIds), [newIds]);
+  const { tapSecret, secrets, resolvedMotion } = useHoliday();
+  const treeTap = useHolidayTap();
+  const disco = secrets.overlay?.id === 'disco';
 
   return (
     <div className={styles.wrap}>
-      <div className={styles.scene}>
+      <div className={`${styles.scene} ${treeTap.pressed ? styles.treeTap : ''} ${disco ? styles.disco : ''} ${disco && resolvedMotion !== 'full' ? styles.discoStill : ''}`}>
         <TreeDrawing
           hasLights={treeState.hasLights}
           hasStar={treeState.hasStar}
           hasGifts={treeState.hasGifts}
+        />
+        <button
+          type="button"
+          className={styles.treeBtn}
+          aria-label="Елка"
+          onClick={() => tapSecret('disco', participants.length)}
+          {...treeTap.tapProps}
         />
         {pageItems.map((participant, index) => {
           const slot = TOY_SLOTS[index];

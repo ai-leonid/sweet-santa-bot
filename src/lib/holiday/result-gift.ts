@@ -1,8 +1,13 @@
-export const GIFT_OPEN_LABEL = 'Открыть мой подарок';
+export const GIFT_OPEN_LABEL = 'Показать кому мой подарок';
 export const GIFT_HIDE_LABEL = 'Спрятать';
 export const GIFT_OPEN_ERROR = 'Не удалось открыть подарок. Попробуйте еще раз';
 export const GIFT_OWN_LINE = 'В этом году вы Тайный Санта для:';
 export const GIFT_SECRET_LINE = 'Только никому не рассказывайте!';
+export const GIFT_OWN_CONFIRM = 'Вы уверены, что хотите посмотреть, кому вы дарите?';
+
+export function offlineGiftConfirmText(participantName: string): string {
+  return `Вы уверены, что хотите посмотреть, кому дарит ${participantName}?`;
+}
 
 export type GiftPhase = 'closed' | 'loading' | 'open' | 'hidden' | 'error';
 

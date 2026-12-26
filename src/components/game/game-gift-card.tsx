@@ -16,6 +16,7 @@ type GameGiftCardProps = {
   participantsCount: number;
   gameId: string;
   animateRibbon?: boolean;
+  archived?: boolean;
 };
 
 export function GameGiftCard({
@@ -24,6 +25,7 @@ export function GameGiftCard({
   participantsCount,
   gameId,
   animateRibbon = false,
+  archived = false,
 }: GameGiftCardProps) {
   const variant = giftVariantIndex(gameId);
   const isCompleted = status === 'COMPLETED';
@@ -42,7 +44,11 @@ export function GameGiftCard({
         <CardTitle className="break-words rounded-md bg-secondary px-2 py-1 text-lg font-medium">
           {title}
         </CardTitle>
-        {isCompleted ? (
+        {archived ? (
+          <span className="shrink-0 rounded-full bg-secondary px-2 py-1 text-xs text-secondary-foreground">
+            В архиве
+          </span>
+        ) : isCompleted ? (
           <span className="shrink-0 rounded-full bg-holiday-gold/20 px-2 py-1 text-xs font-medium text-foreground">
             Печать Санты
           </span>

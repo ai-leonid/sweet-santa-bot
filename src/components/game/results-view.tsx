@@ -9,6 +9,7 @@ import { Gift, Loader2 } from 'lucide-react';
 import {
   GIFT_HIDE_LABEL,
   createGiftViewState,
+  offlineGiftConfirmText,
   offlineGiftLine,
   reduceGiftView,
   shouldRenderReceiverName,
@@ -42,6 +43,11 @@ export function ResultsView({ gameId, participant }: ResultsViewProps) {
     return () => document.removeEventListener('visibilitychange', hideIfBackground);
   }, []);
 
+  const confirmReveal = () => {
+    if (!window.confirm(offlineGiftConfirmText(participant.name))) return;
+    void handleReveal();
+  };
+
   const handleReveal = async () => {
     const started = reduceGiftView(viewRef.current, { type: 'open' });
     setView(started.state);
@@ -72,7 +78,7 @@ export function ResultsView({ gameId, participant }: ResultsViewProps) {
   const isOpen = shouldRenderReceiverName(view);
 
   return (
-    <div className="w-full min-w-40" data-gift-open={isOpen ? 'true' : undefined}>
+    <div className="w-full" data-gift-open={isOpen ? 'true' : undefined}>
       {isOpen ? (
         <Button
           type="button"
@@ -89,15 +95,15 @@ export function ResultsView({ gameId, participant }: ResultsViewProps) {
         <Button
           type="button"
           variant="outline"
-          className="min-h-11 w-full justify-between"
-          onClick={handleReveal}
+          className="min-h-11 h-auto w-full justify-between whitespace-normal py-2 text-left"
+          onClick={confirmReveal}
           disabled={view.phase === 'loading'}
         >
-          <span className="flex items-center gap-2">
-            <Gift className="h-4 w-4" />
-            {`Результат для ${participant.name}`}
+          <span className="flex min-w-0 items-center gap-2">
+            <Gift className="h-4 w-4 shrink-0" />
+            <span className="break-words">{`Результат для ${participant.name}`}</span>
           </span>
-          {view.phase === 'loading' ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
+          {view.phase === 'loading' ? <Loader2 className="h-4 w-4 shrink-0 animate-spin" /> : null}
         </Button>
       )}
 

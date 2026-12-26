@@ -49,10 +49,30 @@ describe('formatParticipantsCount', () => {
 });
 
 describe('nextTitleSuggestion', () => {
+  it('держит большой словарь уникальных названий до 80 символов', () => {
+    assert.equal(TITLE_SUGGESTIONS.length >= 24, true);
+    assert.equal(new Set(TITLE_SUGGESTIONS).size, TITLE_SUGGESTIONS.length);
+    for (const title of TITLE_SUGGESTIONS) {
+      assert.equal(title.length >= 1 && title.length <= 80, true);
+    }
+  });
+
   it('предлагает другое название при повторном клике', () => {
     const first = nextTitleSuggestion('');
     const second = nextTitleSuggestion(first);
-    assert.equal(TITLE_SUGGESTIONS.includes(first), true);
+    assert.equal(TITLE_SUGGESTIONS.includes(first as typeof TITLE_SUGGESTIONS[number]), true);
     assert.notEqual(first, second);
+  });
+
+  it('выбирает название по переданному random и не повторяет текущее', () => {
+    const first = nextTitleSuggestion('нет такого', () => 0);
+    const last = nextTitleSuggestion('нет такого', () => 0.999);
+    assert.equal(first, TITLE_SUGGESTIONS[0]);
+    assert.equal(last, TITLE_SUGGESTIONS[TITLE_SUGGESTIONS.length - 1]);
+
+    const current = TITLE_SUGGESTIONS[0];
+    const next = nextTitleSuggestion(current, () => 0);
+    assert.notEqual(next, current);
+    assert.equal(TITLE_SUGGESTIONS.includes(next as typeof TITLE_SUGGESTIONS[number]), true);
   });
 });

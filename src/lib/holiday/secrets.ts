@@ -17,6 +17,43 @@ export const MANDARIN_APPEAR_MS = 8000;
 export const MANDARIN_NEXT_MS = 60_000;
 export const PICKUP_TIMEOUT_MS = 15_000;
 export const DEER_IDLE_MS = 45_000;
+export const MANUAL_REPEAT_MS = 10_000;
+export const SANTA_PEEK_MS = 2_000;
+export const BLIZZARD_MS = 4_500;
+export const DISCO_MS = 4_000;
+export const SLEIGH_FLY_MS = 6_000;
+export const SLEIGH_STAY_MS = 8_000;
+export const SLEIGH_TOTAL_MS = SLEIGH_FLY_MS + SLEIGH_STAY_MS;
+export const FLAKE_MS = 15_000;
+export const COOKIE_EAT_MS = 1_200;
+export const COOKIE_CHANCE = 0.30;
+export const FIND_REPLY_MS = 3_000;
+
+export const TAP_NEEDED = {
+  santa: 5,
+  blizzard: 3,
+  disco: 7,
+  postcard: 7,
+} as const;
+
+export type SecretTapTarget = keyof typeof TAP_NEEDED;
+
+export type TitleSecretKey =
+  | 'ho-ho-ho'
+  | 'mandarin'
+  | 'snowman'
+  | 'north-pole'
+  | 'olivier'
+  | 'missing';
+
+const TITLE_SECRETS: Record<string, TitleSecretKey> = {
+  'хо-хо-хо': 'ho-ho-ho',
+  мандарин: 'mandarin',
+  снеговик: 'snowman',
+  'северный полюс': 'north-pole',
+  оливье: 'olivier',
+  '404': 'missing',
+};
 
 export type ScenePriority =
   | 'error-or-form'
@@ -42,11 +79,14 @@ export type SecretsOccupant = {
   kind: OccupantKind;
   startedAt: number;
   appearanceId: string;
+  eating?: boolean;
 };
 
 export type SecretsOverlay = {
   id: SecretId | 'calendar';
   priority: ScenePriority;
+  until?: number | null;
+  titleKey?: TitleSecretKey | null;
 };
 
 export type TapSeriesState = {
@@ -65,12 +105,14 @@ export type SecretsEngineState = {
   overlay: SecretsOverlay | null;
   occupant: SecretsOccupant | null;
   randomDecided: boolean;
+  cookieDecided: boolean;
   mandarinWaitFrom: number | null;
   mandarinSeq: number;
   lastCollectedAppearanceId: string | null;
   lastActivityAt: number;
   deerShownThisSession: boolean;
   pendingDeer: boolean;
+  lastManualAt: Partial<Record<SecretId, number>>;
 };
 
 export type SecretsEvent =
@@ -90,7 +132,10 @@ export type SecretsEvent =
   | { type: 'release'; now: number }
   | { type: 'collect'; now: number; appearanceId?: string }
   | { type: 'tap-target'; now: number; target: string }
+  | { type: 'tap-secret'; now: number; target: SecretTapTarget; participantCount?: number }
   | { type: 'schedule-random'; now: number; roll: number }
+  | { type: 'schedule-cookie'; now: number; roll: number }
+  | { type: 'created-title'; now: number; title: string }
   | { type: 'manual-scene'; now: number; id: SecretId }
   | { type: 'calendar-scene'; now: number }
   | { type: 'close-overlay'; now: number };
@@ -101,6 +146,13 @@ const PRIORITY_RANK: Record<ScenePriority, number> = {
   calendar: 3,
   manual: 2,
   random: 1,
+};
+
+const MANUAL_TAP_IDS: Record<SecretTapTarget, SecretId> = {
+  santa: 'santa',
+  blizzard: 'blizzard',
+  disco: 'disco',
+  postcard: 'postcard',
 };
 
 export function openSceneBlockers(): SceneBlockers {
@@ -168,6 +220,27 @@ export function chooseRareScene(roll: number): 'golden-flake' | 'sleigh' | null 
   return null;
 }
 
+export function shouldShowCookie(roll: number): boolean {
+  return Number.isFinite(roll) && roll >= 0 && roll < COOKIE_CHANCE;
+}
+
+export function normalizeSecretTitle(title: string): string {
+  return title.trim().replace(/\s+/g, ' ').toLowerCase();
+}
+
+export function matchSecretTitle(title: string): TitleSecretKey | null {
+  return TITLE_SECRETS[normalizeSecretTitle(title)] ?? null;
+}
+
+function overlayDuration(id: SecretId | 'calendar'): number | null {
+  if (id === 'santa') return SANTA_PEEK_MS;
+  if (id === 'blizzard') return BLIZZARD_MS;
+  if (id === 'disco') return DISCO_MS;
+  if (id === 'postcard') return null;
+  if (id === 'calendar') return null;
+  return FIND_REPLY_MS;
+}
+
 function currentPriority(state: SecretsEngineState): ScenePriority | null {
   if (state.overlay) return state.overlay.priority;
   if (state.occupant) return 'random';
@@ -190,6 +263,7 @@ function cloneState(state: SecretsEngineState): SecretsEngineState {
     blockers: { ...state.blockers },
     overlay: state.overlay ? { ...state.overlay } : null,
     occupant: state.occupant ? { ...state.occupant } : null,
+    lastManualAt: { ...state.lastManualAt },
   };
 }
 
@@ -200,11 +274,13 @@ function resetSessionScenes(state: SecretsEngineState, now: number): SecretsEngi
     overlay: null,
     occupant: null,
     randomDecided: false,
+    cookieDecided: false,
     mandarinWaitFrom: null,
     lastCollectedAppearanceId: null,
     lastActivityAt: now,
     deerShownThisSession: false,
     pendingDeer: false,
+    lastManualAt: {},
   };
 }
 
@@ -241,12 +317,90 @@ function releaseOccupant(state: SecretsEngineState, now: number): SecretsEngineS
   return startMandarinWait({ ...state, occupant: null }, now);
 }
 
-function expirePickup(state: SecretsEngineState, now: number): SecretsEngineState {
+function openOverlay(
+  state: SecretsEngineState,
+  id: SecretId,
+  now: number,
+  priority: ScenePriority,
+  titleKey: TitleSecretKey | null = null,
+): SecretsEngineState {
+  if (!canReplaceScene(currentPriority(state), priority) && state.overlay?.id !== id) {
+    return state;
+  }
+
+  const duration = overlayDuration(id);
+  return {
+    ...state,
+    occupant: null,
+    overlay: {
+      id,
+      priority,
+      until: duration === null ? null : now + duration,
+      titleKey,
+    },
+    lastActivityAt: now,
+  };
+}
+
+function canRepeatManual(state: SecretsEngineState, id: SecretId, now: number): boolean {
+  const last = state.lastManualAt[id];
+  return last === undefined || now - last >= MANUAL_REPEAT_MS;
+}
+
+function startManualScene(
+  state: SecretsEngineState,
+  id: SecretId,
+  now: number,
+  titleKey: TitleSecretKey | null = null,
+): SecretsEngineState {
+  if (state.overlay) return state;
+  // повтор названия после нового создания не ждет кулдаун ручных касаний
+  if (id !== 'title' && !canRepeatManual(state, id, now)) return state;
+  if (!canReplaceScene(currentPriority(state), 'manual')) return state;
+
+  const found = recordFind(state.progress, id).progress;
+  return openOverlay(
+    {
+      ...state,
+      progress: found,
+      lastManualAt: { ...state.lastManualAt, [id]: now },
+    },
+    id,
+    now,
+    'manual',
+    titleKey,
+  );
+}
+
+function expireOverlay(state: SecretsEngineState, now: number): SecretsEngineState {
+  if (!state.overlay || state.overlay.until == null) return state;
+  if (now < state.overlay.until) return state;
+  return startMandarinWait({ ...state, overlay: null }, now);
+}
+
+function expireOccupant(state: SecretsEngineState, now: number): SecretsEngineState {
   const occupant = state.occupant;
   if (!occupant) return state;
-  if (occupant.kind !== 'mandarin' && occupant.kind !== 'cookie') return state;
-  if (now - occupant.startedAt < PICKUP_TIMEOUT_MS) return state;
-  return releaseOccupant(state, now);
+
+  if (occupant.kind === 'cookie' && occupant.eating) {
+    if (now - occupant.startedAt < COOKIE_EAT_MS) return state;
+    return openOverlay({ ...state, occupant: null }, 'cookie', now, 'manual');
+  }
+
+  if (occupant.kind === 'mandarin' || (occupant.kind === 'cookie' && !occupant.eating)) {
+    if (now - occupant.startedAt < PICKUP_TIMEOUT_MS) return state;
+    return releaseOccupant(state, now);
+  }
+
+  if (occupant.kind === 'sleigh' && now - occupant.startedAt >= SLEIGH_TOTAL_MS) {
+    return releaseOccupant(state, now);
+  }
+
+  if (occupant.kind === 'golden-flake' && now - occupant.startedAt >= FLAKE_MS) {
+    return releaseOccupant(state, now);
+  }
+
+  return state;
 }
 
 function trySpawnMandarin(state: SecretsEngineState, now: number): SecretsEngineState {
@@ -296,26 +450,34 @@ function applyCollect(state: SecretsEngineState, now: number, appearanceId?: str
       occupant.appearanceId,
       state.lastCollectedAppearanceId,
     );
-    return startMandarinWait({
+    return openOverlay({
       ...state,
       progress: collected.progress,
       occupant: null,
       lastCollectedAppearanceId: occupant.appearanceId,
-    }, now);
+    }, 'mandarin', now, 'manual');
   }
 
-  if (occupant.kind === 'cookie' || occupant.kind === 'sleigh' || occupant.kind === 'golden-flake' || occupant.kind === 'deer') {
+  if (occupant.kind === 'cookie') {
+    if (occupant.eating) return state;
+    const progress = recordFind(state.progress, 'cookie').progress;
+    return {
+      ...state,
+      progress,
+      occupant: { ...occupant, eating: true, startedAt: now },
+      lastActivityAt: now,
+    };
+  }
+
+  if (occupant.kind === 'sleigh' || occupant.kind === 'golden-flake' || occupant.kind === 'deer') {
     const id: SecretId = occupant.kind;
-    let progress = recordFind(state.progress, id).progress;
-    if ((id === 'sleigh' || id === 'golden-flake') && state.today) {
-      progress = markRareDate(progress, id, state.today);
-    }
-    return startMandarinWait({
+    const progress = recordFind(state.progress, id).progress;
+    return openOverlay({
       ...state,
       progress,
       occupant: null,
       deerShownThisSession: occupant.kind === 'deer' ? true : state.deerShownThisSession,
-    }, now);
+    }, id, now, 'manual');
   }
 
   return state;
@@ -332,12 +494,14 @@ export function createSecretsEngine(): SecretsEngineState {
     overlay: null,
     occupant: null,
     randomDecided: false,
+    cookieDecided: false,
     mandarinWaitFrom: null,
     mandarinSeq: 0,
     lastCollectedAppearanceId: null,
     lastActivityAt: 0,
     deerShownThisSession: false,
     pendingDeer: false,
+    lastManualAt: {},
   };
 }
 
@@ -374,6 +538,7 @@ export function reduceSecrets(
       lastActivityAt: event.now,
       pendingDeer: false,
       mandarinWaitFrom: null,
+      cookieDecided: pageChanged && event.page === 'lobby' ? false : next.cookieDecided,
     };
     return { state: startMandarinWait(withPage, event.now) };
   }
@@ -426,6 +591,39 @@ export function reduceSecrets(
     };
   }
 
+  if (event.type === 'tap-secret') {
+    if (next.overlay || isRandomBlocked(next.blockers)) {
+      return {
+        state: {
+          ...next,
+          lastActivityAt: event.now,
+          pendingDeer: false,
+        },
+      };
+    }
+
+    if (event.target === 'disco' && (event.participantCount ?? 0) < 3) {
+      return {
+        state: {
+          ...next,
+          lastActivityAt: event.now,
+          pendingDeer: false,
+        },
+      };
+    }
+
+    const tap = registerTap(next.tap, event.target, event.now, TAP_NEEDED[event.target]);
+    const afterTap = {
+      ...next,
+      tap: tap.series,
+      lastActivityAt: event.now,
+      pendingDeer: false,
+    };
+
+    if (!tap.triggered) return { state: afterTap };
+    return { state: startManualScene(afterTap, MANUAL_TAP_IDS[event.target], event.now) };
+  }
+
   if (event.type === 'occupy') {
     return { state: occupy(next, event.kind, event.now, event.appearanceId) };
   }
@@ -439,17 +637,13 @@ export function reduceSecrets(
   }
 
   if (event.type === 'manual-scene') {
-    if (!canReplaceScene(currentPriority(next), 'manual')) return { state: next };
-    const found = recordFind(next.progress, event.id).progress;
-    return {
-      state: {
-        ...next,
-        progress: found,
-        occupant: null,
-        overlay: { id: event.id, priority: 'manual' },
-        lastActivityAt: event.now,
-      },
-    };
+    return { state: startManualScene(next, event.id, event.now) };
+  }
+
+  if (event.type === 'created-title') {
+    const titleKey = matchSecretTitle(event.title);
+    if (!titleKey) return { state: next };
+    return { state: startManualScene(next, 'title', event.now, titleKey) };
   }
 
   if (event.type === 'calendar-scene') {
@@ -458,7 +652,7 @@ export function reduceSecrets(
       state: {
         ...next,
         occupant: null,
-        overlay: { id: 'calendar', priority: 'calendar' },
+        overlay: { id: 'calendar', priority: 'calendar', until: null, titleKey: null },
       },
     };
   }
@@ -482,11 +676,39 @@ export function reduceSecrets(
     if (decided.today && decided.progress.lastRareDates[rare] === decided.today) {
       return { state: decided };
     }
-    return { state: occupy(decided, rare, event.now) };
+
+    const occupied = occupy(decided, rare, event.now);
+    if (!occupied.occupant || occupied.occupant.kind !== rare) {
+      return { state: occupied };
+    }
+
+    return {
+      state: {
+        ...occupied,
+        progress: decided.today
+          ? markRareDate(occupied.progress, rare, decided.today)
+          : occupied.progress,
+      },
+    };
+  }
+
+  if (event.type === 'schedule-cookie') {
+    if (!shouldDecideScheduledAppearance(next.cookieDecided, event.roll)) {
+      return { state: next };
+    }
+
+    const decided = { ...next, cookieDecided: true };
+    if (decided.page !== 'lobby') return { state: decided };
+    if (isRandomBlocked(decided.blockers) || decided.overlay || decided.occupant) {
+      return { state: decided };
+    }
+    if (!shouldShowCookie(event.roll)) return { state: decided };
+    return { state: occupy(decided, 'cookie', event.now) };
   }
 
   if (event.type === 'tick') {
-    let ticked = expirePickup(next, event.now);
+    let ticked = expireOverlay(next, event.now);
+    ticked = expireOccupant(ticked, event.now);
     ticked = startMandarinWait(ticked, event.now);
     ticked = trySpawnMandarin(ticked, event.now);
     ticked = trySpawnDeer(ticked, event.now);

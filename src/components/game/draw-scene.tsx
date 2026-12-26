@@ -19,6 +19,8 @@ const SPARKS = [
   { left: '42%', top: '36%' },
 ];
 
+const FINALE_MS = 2500;
+
 type DrawSceneProps = {
   state: DrawSceneState;
   skipVisual: boolean;
@@ -47,9 +49,10 @@ function SackDrawing({ flying }: { flying: boolean }) {
 export function DrawScene({ state, skipVisual, onSkip }: DrawSceneProps) {
   const { resolvedMotion } = useHoliday();
   const [elapsedMs, setElapsedMs] = useState(0);
+  const [finaleDone, setFinaleDone] = useState(false);
   const showPending = state.phase === 'pending' || state.phase === 'checking';
   const hideVisual = skipVisual || resolvedMotion === 'off';
-  const showFinale = state.showFinale && state.phase === 'success' && !hideVisual;
+  const showFinale = state.showFinale && state.phase === 'success' && !hideVisual && !finaleDone;
 
   useEffect(() => {
     if (!showPending) {
@@ -63,7 +66,19 @@ export function DrawScene({ state, skipVisual, onSkip }: DrawSceneProps) {
     return () => window.clearInterval(timer);
   }, [showPending]);
 
+  useEffect(() => {
+    if (state.phase !== 'success') {
+      setFinaleDone(false);
+      return;
+    }
+    // финал короткий, иначе под статусом остается лишняя сцена
+    const delay = hideVisual ? 0 : FINALE_MS;
+    const timer = window.setTimeout(() => setFinaleDone(true), delay);
+    return () => window.clearTimeout(timer);
+  }, [hideVisual, state.phase]);
+
   if (state.phase === 'idle' || state.phase === 'refresh-only') return null;
+  if (state.phase === 'success' && (finaleDone || hideVisual)) return null;
 
   const caption = showPending
     ? pendingCaption(elapsedMs)
@@ -87,7 +102,7 @@ export function DrawScene({ state, skipVisual, onSkip }: DrawSceneProps) {
           </div>
         ) : null}
         {caption ? <p className={styles.caption}>{caption}</p> : null}
-        {(showPending || showFinale) && !hideVisual ? (
+        {showPending && !hideVisual ? (
           <Button type="button" variant="outline" className="min-h-11" onClick={onSkip}>
             {DRAW_SKIP_TEXT}
           </Button>

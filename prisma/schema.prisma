@@ -33,6 +33,7 @@ model Game {
   status     GameStatus @default(DRAFT)
   inviteCode String     @unique
   createdAt  DateTime   @default(now())
+  archivedAt DateTime?
 
   participants Participant[]
   exclusions   Exclusion[]

@@ -3,22 +3,24 @@
 import { useEffect, useState, useCallback, useRef } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import { useTelegram } from '@/components/providers/telegram-provider';
-import { getGameDetails } from '@/app/actions/game';
+import { getGameDetails, removeOfflineParticipant, setGameArchived } from '@/app/actions/game';
 import { runDraw } from '@/app/actions/draw';
-import type { LobbyGame } from '@/lib/game-access';
+import { canArchiveGame, canManageOfflineParticipant, canRenameGame, type LobbyGame } from '@/lib/game-access';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Avatar, AvatarFallback } from '@/components/ui/avatar';
-import { Loader2, Share2, Shuffle, Users, ShieldAlert, Mail, Star } from 'lucide-react';
+import { Loader2, Share2, Shuffle, Users, ShieldAlert, Mail, Star, Trash2 } from 'lucide-react';
 import { toast } from 'sonner';
 import { AddOfflineParticipantDialog } from '@/components/game/add-offline-participant-dialog';
+import { EditOfflineParticipantDialog } from '@/components/game/edit-offline-participant-dialog';
+import { RenameGameDialog } from '@/components/game/rename-game-dialog';
 import { ExclusionModal } from '@/components/game/exclusion-modal';
 import { ResultsView } from '@/components/game/results-view';
 import { ResultGift } from '@/components/game/result-gift';
 import { LobbyTree } from '@/components/game/lobby-tree';
 import { DrawScene } from '@/components/game/draw-scene';
-import { EffectSettings } from '@/components/holiday/effect-settings';
+import { AppSettings } from '@/components/holiday/app-settings';
 import { HolidayDecor } from '@/components/holiday/holiday-decor';
 import { gameStatusLabel } from '@/lib/holiday/game-style';
 import { inviteShareText } from '@/lib/holiday/copy';
@@ -54,6 +56,7 @@ export default function GameLobbyPage() {
   const [newParticipantIds, setNewParticipantIds] = useState<string[]>([]);
   const [drawState, setDrawState] = useState<DrawSceneState>(createDrawSceneState);
   const [skipDrawVisual, setSkipDrawVisual] = useState(false);
+  const [isArchiving, setIsArchiving] = useState(false);
   const knownGameIdRef = useRef<string | null>(null);
   const knownParticipantIdsRef = useRef<string[] | null>(null);
   const drawStateRef = useRef(drawState);
@@ -113,6 +116,9 @@ export default function GameLobbyPage() {
         } else {
           setNewParticipantIds(findNewParticipantIds(knownParticipantIdsRef.current, nextIds));
           knownParticipantIdsRef.current = nextIds;
+          setSelectedParticipantId((current) => (
+            current && nextIds.includes(current) ? current : null
+          ));
         }
         setGame(result.game);
         setIsCreator(!!result.isCreator);
@@ -194,6 +200,41 @@ export default function GameLobbyPage() {
     }
   };
 
+  const handleRemoveOffline = async (participantId: string, participantName: string) => {
+    if (!webApp?.initData || !game) return;
+    if (!confirm(`Удалить оффлайн-участника ${participantName}?`)) return;
+    try {
+      const result = await removeOfflineParticipant(webApp.initData, game.id, participantId);
+      if (!result.success) {
+        toast.error(result.error || 'Не удалось удалить участника');
+        return;
+      }
+      toast.success('Участник удален');
+      await loadGame();
+    } catch {
+      toast.error('Не удалось удалить участника');
+    }
+  };
+
+  const handleArchive = async (archived: boolean) => {
+    if (!webApp?.initData || !game) return;
+    if (archived && !confirm('Игра уйдет в архив у всех участников. Продолжить?')) return;
+    setIsArchiving(true);
+    try {
+      const result = await setGameArchived(webApp.initData, game.id, archived);
+      if (!result.success) {
+        toast.error(result.error || 'Не удалось обновить архив');
+        return;
+      }
+      toast.success(archived ? 'Игра в архиве' : 'Игра снова в списке');
+      await loadGame();
+    } catch {
+      toast.error('Не удалось обновить архив');
+    } finally {
+      setIsArchiving(false);
+    }
+  };
+
   const handleDraw = async () => {
     if (!webApp?.initData || !game) return;
     if (drawStateRef.current.lockActions || drawStateRef.current.phase !== 'idle') return;
@@ -255,16 +296,29 @@ export default function GameLobbyPage() {
   const myParticipant = game.participants.find((participant) => participant.userId === telegramUser?.id);
 
   return (
-    <div className="relative z-10 container max-w-md mx-auto px-4 pb-20 pt-10 space-y-6">
+    <div className="relative z-10 container max-w-md mx-auto px-4 pb-20 pt-10 space-y-4">
       <HolidayDecor />
-      <div className="flex items-start justify-between gap-3">
-        <div className="flex min-w-0 flex-1 flex-col items-center space-y-2">
+      <div className="grid grid-cols-[44px_minmax(0,1fr)_44px] items-start gap-2">
+        {canRenameGame(isCreator) && !rosterLocked ? (
+          <RenameGameDialog gameId={game.id} title={game.title} onSuccess={loadGame} />
+        ) : (
+          <span aria-hidden="true" />
+        )}
+        <div className="flex min-w-0 flex-col items-center space-y-2">
           <h1 className="text-2xl font-bold text-center break-words">{game.title}</h1>
           <Badge variant={isDraft ? 'secondary' : 'default'}>
-            {gameStatusLabel(game.status)}
+            {game.archivedAt ? 'В архиве' : gameStatusLabel(game.status)}
           </Badge>
         </div>
-        <EffectSettings />
+        <AppSettings
+          archiveAction={canArchiveGame({ isCreator, status: game.status }) ? {
+            archived: Boolean(game.archivedAt),
+            busy: isArchiving,
+            onToggle: () => {
+              void handleArchive(!game.archivedAt);
+            },
+          } : undefined}
+        />
       </div>
 
       <LobbyTree
@@ -375,68 +429,95 @@ export default function GameLobbyPage() {
               <Card
                 key={participant.id}
                 className={cn(
-                  'overflow-hidden',
+                  'gap-0 overflow-hidden py-0',
                   isSelected && 'ring-2 ring-holiday-gold',
                   isNew && 'bg-holiday-gold/10',
                 )}
               >
-                <div className="flex items-center justify-between gap-3 p-3">
-                  <div className="flex min-w-0 items-center space-x-3">
-                    <div className="relative shrink-0 pt-2">
-                      <span
-                        className="absolute left-1/2 top-0 h-2.5 w-6 -translate-x-1/2 rounded-t-full bg-holiday-cranberry"
-                        aria-hidden="true"
-                      />
-                      <Avatar>
-                        <AvatarFallback>
-                          {participant.name.slice(0, 2).toUpperCase()}
-                        </AvatarFallback>
-                      </Avatar>
-                      <span
-                        className="absolute -right-0.5 -bottom-0.5 h-2.5 w-2.5 rounded-full border border-card"
-                        style={{
-                          background: [
-                            'var(--holiday-cranberry)',
-                            'var(--holiday-gold)',
-                            'var(--holiday-pine)',
-                            'var(--holiday-ribbon)',
-                          ][toyBadgeIndex(participant.id)],
-                        }}
-                        aria-hidden="true"
-                      />
-                    </div>
-                    <div className="min-w-0">
-                      <p className="font-medium break-words">{participant.name}</p>
-                      <div className="mt-1 flex flex-wrap gap-1">
-                        {isOrganizer ? (
-                          <span className="inline-flex items-center gap-1 rounded bg-secondary px-1.5 py-0.5 text-xs text-muted-foreground">
-                            <Star className="h-3 w-3" aria-hidden="true" />
-                            Организатор
-                          </span>
-                        ) : null}
-                        {participant.isOffline ? (
-                          <span className="inline-flex items-center gap-1 rounded bg-secondary px-1.5 py-0.5 text-xs text-muted-foreground">
-                            <Mail className="h-3 w-3" aria-hidden="true" />
-                            Оффлайн
-                          </span>
-                        ) : null}
+                <div className="flex flex-col gap-3 p-3">
+                  <div className="flex flex-wrap items-center justify-between gap-3">
+                    <div className="flex min-w-0 flex-1 items-center gap-3">
+                      <div className="relative shrink-0 pt-2">
+                        <span
+                          className="absolute left-1/2 top-0 h-2.5 w-6 -translate-x-1/2 rounded-t-full bg-holiday-cranberry"
+                          aria-hidden="true"
+                        />
+                        <Avatar>
+                          <AvatarFallback>
+                            {participant.name.slice(0, 2).toUpperCase()}
+                          </AvatarFallback>
+                        </Avatar>
+                        <span
+                          className="absolute -right-0.5 -bottom-0.5 h-2.5 w-2.5 rounded-full border border-card"
+                          style={{
+                            background: [
+                              'var(--holiday-cranberry)',
+                              'var(--holiday-gold)',
+                              'var(--holiday-pine)',
+                              'var(--holiday-ribbon)',
+                            ][toyBadgeIndex(participant.id)],
+                          }}
+                          aria-hidden="true"
+                        />
+                      </div>
+                      <div className="min-w-0">
+                        <p className="font-medium break-words">{participant.name}</p>
+                        <div className="mt-1 flex flex-wrap gap-1">
+                          {isOrganizer ? (
+                            <span className="inline-flex items-center gap-1 rounded bg-secondary px-1.5 py-0.5 text-xs text-muted-foreground">
+                              <Star className="h-3 w-3" aria-hidden="true" />
+                              Организатор
+                            </span>
+                          ) : null}
+                          {participant.isOffline ? (
+                            <span className="inline-flex items-center gap-1 rounded bg-secondary px-1.5 py-0.5 text-xs text-muted-foreground">
+                              <Mail className="h-3 w-3" aria-hidden="true" />
+                              Оффлайн
+                            </span>
+                          ) : null}
+                        </div>
                       </div>
                     </div>
+
+                    {isDraft && isCreator && !rosterLocked ? (
+                      <div className="flex shrink-0 items-center gap-1">
+                        {canManageOfflineParticipant({
+                          isCreator,
+                          status: game.status,
+                          isOffline: participant.isOffline,
+                        }) ? (
+                          <>
+                            <EditOfflineParticipantDialog
+                              gameId={game.id}
+                              participant={participant}
+                              onSuccess={loadGame}
+                            />
+                            <Button
+                              type="button"
+                              variant="outline"
+                              size="icon-lg"
+                              className="min-h-11 min-w-11"
+                              aria-label={`Удалить ${participant.name}`}
+                              onClick={() => {
+                                void handleRemoveOffline(participant.id, participant.name);
+                              }}
+                            >
+                              <Trash2 className="h-4 w-4" />
+                            </Button>
+                          </>
+                        ) : null}
+                        <ExclusionModal
+                          gameId={game.id}
+                          participant={participant}
+                          allParticipants={game.participants}
+                        />
+                      </div>
+                    ) : null}
                   </div>
 
-                  <div className="flex items-center space-x-2">
-                    {isDraft && isCreator && !rosterLocked && (
-                      <ExclusionModal
-                        gameId={game.id}
-                        participant={participant}
-                        allParticipants={game.participants}
-                      />
-                    )}
-
-                    {isCompleted && isCreator && participant.isOffline && (
-                      <ResultsView gameId={game.id} participant={participant} />
-                    )}
-                  </div>
+                  {isCompleted && isCreator && participant.isOffline ? (
+                    <ResultsView gameId={game.id} participant={participant} />
+                  ) : null}
                 </div>
               </Card>
             );

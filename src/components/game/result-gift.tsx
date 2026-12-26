@@ -10,6 +10,7 @@ import type { LobbyParticipant } from '@/lib/game-access';
 import {
   GIFT_HIDE_LABEL,
   GIFT_OPEN_LABEL,
+  GIFT_OWN_CONFIRM,
   GIFT_OWN_LINE,
   GIFT_SECRET_LINE,
   createGiftViewState,
@@ -27,12 +28,15 @@ type ResultGiftProps = {
 
 function GiftDrawing({ open }: { open: boolean }) {
   return (
-    <svg className={styles.svg} viewBox="0 0 160 132" aria-hidden="true">
+    <svg className={styles.svg} viewBox="0 -8 160 140" aria-hidden="true">
       <rect x="28" y="52" width="104" height="64" rx="8" fill="var(--holiday-cranberry)" />
       <rect className={open ? styles.ribbonOpen : undefined} x="74" y="52" width="12" height="64" fill="var(--holiday-gold)" />
       <g className={`${styles.lid} ${open ? styles.lidOpen : ''}`}>
         <rect x="22" y="34" width="116" height="24" rx="6" fill="var(--holiday-pine)" />
         <rect x="74" y="34" width="12" height="24" fill="var(--holiday-gold)" />
+        <path d="M80 36 C64 12 46 18 54 32 C58 40 72 40 80 36 Z" fill="var(--holiday-gold)" />
+        <path d="M80 36 C96 12 114 18 106 32 C102 40 88 40 80 36 Z" fill="var(--holiday-gold)" />
+        <ellipse cx="80" cy="36" rx="6" ry="5" fill="var(--holiday-cranberry)" />
       </g>
     </svg>
   );
@@ -71,6 +75,11 @@ export function ResultGift({ gameId, participant }: ResultGiftProps) {
       webApp.offEvent('deactivated', onDeactivated);
     };
   }, [webApp]);
+
+  const confirmReveal = () => {
+    if (!window.confirm(GIFT_OWN_CONFIRM)) return;
+    void applyOpen();
+  };
 
   const applyOpen = async () => {
     const started = reduceGiftView(viewRef.current, { type: 'open' });
@@ -153,7 +162,7 @@ export function ResultGift({ gameId, participant }: ResultGiftProps) {
         <Button
           type="button"
           className="min-h-11 w-full"
-          onClick={applyOpen}
+          onClick={confirmReveal}
           disabled={isLoading}
         >
           {isLoading ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : null}

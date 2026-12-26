@@ -91,7 +91,8 @@ export const GameScalarFieldEnum = {
   creatorId: 'creatorId',
   status: 'status',
   inviteCode: 'inviteCode',
-  createdAt: 'createdAt'
+  createdAt: 'createdAt',
+  archivedAt: 'archivedAt'
 } as const
 
 export type GameScalarFieldEnum = (typeof GameScalarFieldEnum)[keyof typeof GameScalarFieldEnum]

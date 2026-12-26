@@ -18,6 +18,7 @@ import {
   openSceneBlockers,
   reduceSecrets,
   type SceneBlockers,
+  type SecretTapTarget,
   type SecretsEngineState,
   type SecretsEvent,
   type SecretsPage,
@@ -44,6 +45,8 @@ type HolidayContextValue = {
   patchSecretsBlockers: (patch: Partial<SceneBlockers>) => void;
   collectSecret: (appearanceId?: string) => void;
   closeSecretOverlay: () => void;
+  tapSecret: (target: SecretTapTarget, participantCount?: number) => void;
+  noteCreatedTitle: (title: string) => void;
 };
 
 const emptySecrets = createSecretsEngine();
@@ -60,6 +63,8 @@ const HolidayContext = createContext<HolidayContextValue>({
   patchSecretsBlockers: () => {},
   collectSecret: () => {},
   closeSecretOverlay: () => {},
+  tapSecret: () => {},
+  noteCreatedTitle: () => {},
 });
 
 export const useHoliday = () => useContext(HolidayContext);
@@ -109,6 +114,7 @@ export function HolidayProvider({ children }: { children: ReactNode }) {
   const secretsRef = useRef(secrets);
   const pageBlockersRef = useRef<Partial<SceneBlockers>>({});
   const randomStartedRef = useRef(false);
+  const cookieStartedRef = useRef(false);
   secretsRef.current = secrets;
 
   const commitSecrets = useCallback((event: SecretsEvent) => {
@@ -184,6 +190,7 @@ export function HolidayProvider({ children }: { children: ReactNode }) {
     setMotionPreferenceState('full');
     setSettingsReady(false);
     randomStartedRef.current = false;
+    cookieStartedRef.current = false;
     pageBlockersRef.current = {};
     setSecrets(createSecretsEngine());
 
@@ -273,6 +280,15 @@ export function HolidayProvider({ children }: { children: ReactNode }) {
         randomStartedRef.current = true;
         commitSecrets({ type: 'schedule-random', now, roll: Math.random() });
       }
+      if (
+        current.userId
+        && current.page === 'lobby'
+        && !current.cookieDecided
+        && !cookieStartedRef.current
+      ) {
+        cookieStartedRef.current = true;
+        commitSecrets({ type: 'schedule-cookie', now, roll: Math.random() });
+      }
     }, 250);
 
     return () => {
@@ -292,7 +308,8 @@ export function HolidayProvider({ children }: { children: ReactNode }) {
   }, [userId]);
 
   const setSecretsPage = useCallback((page: SecretsPage) => {
-    if (page === 'home') randomStartedRef.current = false;
+    // сессия редких сцен живет до смены пользователя, повторный заход на главную не крутит roll заново
+    if (page !== 'lobby') cookieStartedRef.current = false;
     commitSecrets({ type: 'page', page, now: Date.now() });
   }, [commitSecrets]);
 
@@ -308,6 +325,14 @@ export function HolidayProvider({ children }: { children: ReactNode }) {
     commitSecrets({ type: 'close-overlay', now: Date.now() });
   }, [commitSecrets]);
 
+  const tapSecret = useCallback((target: SecretTapTarget, participantCount?: number) => {
+    commitSecrets({ type: 'tap-secret', now: Date.now(), target, participantCount });
+  }, [commitSecrets]);
+
+  const noteCreatedTitle = useCallback((title: string) => {
+    commitSecrets({ type: 'created-title', now: Date.now(), title });
+  }, [commitSecrets]);
+
   const value = useMemo(
     () => ({
       colorScheme,
@@ -321,10 +346,14 @@ export function HolidayProvider({ children }: { children: ReactNode }) {
       patchSecretsBlockers,
       collectSecret,
       closeSecretOverlay,
+      tapSecret,
+      noteCreatedTitle,
     }),
     [
       closeSecretOverlay,
       collectSecret,
+      noteCreatedTitle,
+      tapSecret,
       colorScheme,
       motionPreference,
       patchSecretsBlockers,

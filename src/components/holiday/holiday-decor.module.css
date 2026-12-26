@@ -53,14 +53,17 @@
   position: absolute;
   top: -12px;
   border-radius: 999px;
-  background: var(--holiday-snow);
-  opacity: 0.8;
+  background: color-mix(in srgb, var(--holiday-snow) 70%, var(--muted-foreground));
+  opacity: 0.85;
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--foreground) 12%, transparent);
 }
 
 :global(html[data-motion='full']) .flake {
   animation-name: fall;
   animation-timing-function: linear;
   animation-iteration-count: infinite;
+  animation-delay: var(--flake-delay);
+  animation-duration: var(--flake-duration);
 }
 
 :global(html[data-motion='full']) .light {
@@ -77,8 +80,61 @@
   opacity: 0.7;
 }
 
-.flakeWide {
+.flakeWide,
+.flakeStorm {
   display: none;
+}
+
+.snowStorm .flake,
+.snowStorm .flakeWide,
+.snowStorm .flakeStorm {
+  display: block;
+  min-width: 8px;
+  min-height: 8px;
+}
+
+.blizzardVeil {
+  position: absolute;
+  inset: 0;
+  background: color-mix(in srgb, var(--holiday-snow) 28%, var(--muted));
+  opacity: 0.34;
+}
+
+:global(html[data-motion='full']) .snowStorm .flake,
+:global(html[data-motion='full']) .snowStorm .flakeWide,
+:global(html[data-motion='full']) .snowStorm .flakeStorm {
+  opacity: 0.95;
+  animation-name: blizzardFall;
+  animation-duration: 1.5s;
+  animation-timing-function: linear;
+  animation-iteration-count: infinite;
+}
+
+:global(html[data-motion='full']) .blizzardVeil {
+  animation: blizzardVeil 4.5s ease-in-out 1;
+}
+
+.aurora {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 88px;
+  background: linear-gradient(
+    180deg,
+    color-mix(in srgb, var(--holiday-pine) 35%, transparent),
+    color-mix(in srgb, var(--holiday-gold) 18%, transparent),
+    transparent
+  );
+}
+
+.mandarinRain img {
+  position: absolute;
+  top: -32px;
+}
+
+:global(html[data-motion='full']) .mandarinRain img {
+  animation: fall 2.4s linear infinite;
 }
 
 @media (min-width: 480px) {
@@ -93,6 +149,28 @@
   }
   to {
     transform: translate3d(12px, 110vh, 0);
+  }
+}
+
+@keyframes blizzardFall {
+  from {
+    transform: translate3d(-18px, -20px, 0);
+  }
+  50% {
+    transform: translate3d(28px, 52vh, 0);
+  }
+  to {
+    transform: translate3d(-24px, 110vh, 0);
+  }
+}
+
+@keyframes blizzardVeil {
+  0%,
+  100% {
+    opacity: 0.15;
+  }
+  40% {
+    opacity: 0.55;
   }
 }
 

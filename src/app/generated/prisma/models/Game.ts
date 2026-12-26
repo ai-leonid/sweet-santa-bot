@@ -31,6 +31,7 @@ export type GameMinAggregateOutputType = {
   status: $Enums.GameStatus | null
   inviteCode: string | null
   createdAt: Date | null
+  archivedAt: Date | null
 }
 
 export type GameMaxAggregateOutputType = {
@@ -40,6 +41,7 @@ export type GameMaxAggregateOutputType = {
   status: $Enums.GameStatus | null
   inviteCode: string | null
   createdAt: Date | null
+  archivedAt: Date | null
 }
 
 export type GameCountAggregateOutputType = {
@@ -49,6 +51,7 @@ export type GameCountAggregateOutputType = {
   status: number
   inviteCode: number
   createdAt: number
+  archivedAt: number
   _all: number
 }
 
@@ -60,6 +63,7 @@ export type GameMinAggregateInputType = {
   status?: true
   inviteCode?: true
   createdAt?: true
+  archivedAt?: true
 }
 
 export type GameMaxAggregateInputType = {
@@ -69,6 +73,7 @@ export type GameMaxAggregateInputType = {
   status?: true
   inviteCode?: true
   createdAt?: true
+  archivedAt?: true
 }
 
 export type GameCountAggregateInputType = {
@@ -78,6 +83,7 @@ export type GameCountAggregateInputType = {
   status?: true
   inviteCode?: true
   createdAt?: true
+  archivedAt?: true
   _all?: true
 }
 
@@ -160,6 +166,7 @@ export type GameGroupByOutputType = {
   status: $Enums.GameStatus
   inviteCode: string
   createdAt: Date
+  archivedAt: Date | null
   _count: GameCountAggregateOutputType | null
   _min: GameMinAggregateOutputType | null
   _max: GameMaxAggregateOutputType | null
@@ -190,6 +197,7 @@ export type GameWhereInput = {
   status?: Prisma.EnumGameStatusFilter<"Game"> | $Enums.GameStatus
   inviteCode?: Prisma.StringFilter<"Game"> | string
   createdAt?: Prisma.DateTimeFilter<"Game"> | Date | string
+  archivedAt?: Prisma.DateTimeNullableFilter<"Game"> | Date | string | null
   creator?: Prisma.XOR<Prisma.UserScalarRelationFilter, Prisma.UserWhereInput>
   participants?: Prisma.ParticipantListRelationFilter
   exclusions?: Prisma.ExclusionListRelationFilter
@@ -202,6 +210,7 @@ export type GameOrderByWithRelationInput = {
   status?: Prisma.SortOrder
   inviteCode?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
+  archivedAt?: Prisma.SortOrderInput | Prisma.SortOrder
   creator?: Prisma.UserOrderByWithRelationInput
   participants?: Prisma.ParticipantOrderByRelationAggregateInput
   exclusions?: Prisma.ExclusionOrderByRelationAggregateInput
@@ -217,6 +226,7 @@ export type GameWhereUniqueInput = Prisma.AtLeast<{
   creatorId?: Prisma.StringFilter<"Game"> | string
   status?: Prisma.EnumGameStatusFilter<"Game"> | $Enums.GameStatus
   createdAt?: Prisma.DateTimeFilter<"Game"> | Date | string
+  archivedAt?: Prisma.DateTimeNullableFilter<"Game"> | Date | string | null
   creator?: Prisma.XOR<Prisma.UserScalarRelationFilter, Prisma.UserWhereInput>
   participants?: Prisma.ParticipantListRelationFilter
   exclusions?: Prisma.ExclusionListRelationFilter
@@ -229,6 +239,7 @@ export type GameOrderByWithAggregationInput = {
   status?: Prisma.SortOrder
   inviteCode?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
+  archivedAt?: Prisma.SortOrderInput | Prisma.SortOrder
   _count?: Prisma.GameCountOrderByAggregateInput
   _max?: Prisma.GameMaxOrderByAggregateInput
   _min?: Prisma.GameMinOrderByAggregateInput
@@ -244,6 +255,7 @@ export type GameScalarWhereWithAggregatesInput = {
   status?: Prisma.EnumGameStatusWithAggregatesFilter<"Game"> | $Enums.GameStatus
   inviteCode?: Prisma.StringWithAggregatesFilter<"Game"> | string
   createdAt?: Prisma.DateTimeWithAggregatesFilter<"Game"> | Date | string
+  archivedAt?: Prisma.DateTimeNullableWithAggregatesFilter<"Game"> | Date | string | null
 }
 
 export type GameCreateInput = {
@@ -252,6 +264,7 @@ export type GameCreateInput = {
   status?: $Enums.GameStatus
   inviteCode: string
   createdAt?: Date | string
+  archivedAt?: Date | string | null
   creator: Prisma.UserCreateNestedOneWithoutCreatedGamesInput
   participants?: Prisma.ParticipantCreateNestedManyWithoutGameInput
   exclusions?: Prisma.ExclusionCreateNestedManyWithoutGameInput
@@ -264,6 +277,7 @@ export type GameUncheckedCreateInput = {
   status?: $Enums.GameStatus
   inviteCode: string
   createdAt?: Date | string
+  archivedAt?: Date | string | null
   participants?: Prisma.ParticipantUncheckedCreateNestedManyWithoutGameInput
   exclusions?: Prisma.ExclusionUncheckedCreateNestedManyWithoutGameInput
 }
@@ -274,6 +288,7 @@ export type GameUpdateInput = {
   status?: Prisma.EnumGameStatusFieldUpdateOperationsInput | $Enums.GameStatus
   inviteCode?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  archivedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   creator?: Prisma.UserUpdateOneRequiredWithoutCreatedGamesNestedInput
   participants?: Prisma.ParticipantUpdateManyWithoutGameNestedInput
   exclusions?: Prisma.ExclusionUpdateManyWithoutGameNestedInput
@@ -286,6 +301,7 @@ export type GameUncheckedUpdateInput = {
   status?: Prisma.EnumGameStatusFieldUpdateOperationsInput | $Enums.GameStatus
   inviteCode?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  archivedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   participants?: Prisma.ParticipantUncheckedUpdateManyWithoutGameNestedInput
   exclusions?: Prisma.ExclusionUncheckedUpdateManyWithoutGameNestedInput
 }
@@ -297,6 +313,7 @@ export type GameCreateManyInput = {
   status?: $Enums.GameStatus
   inviteCode: string
   createdAt?: Date | string
+  archivedAt?: Date | string | null
 }
 
 export type GameUpdateManyMutationInput = {
@@ -305,6 +322,7 @@ export type GameUpdateManyMutationInput = {
   status?: Prisma.EnumGameStatusFieldUpdateOperationsInput | $Enums.GameStatus
   inviteCode?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  archivedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
 }
 
 export type GameUncheckedUpdateManyInput = {
@@ -314,6 +332,7 @@ export type GameUncheckedUpdateManyInput = {
   status?: Prisma.EnumGameStatusFieldUpdateOperationsInput | $Enums.GameStatus
   inviteCode?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  archivedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
 }
 
 export type GameListRelationFilter = {
@@ -333,6 +352,7 @@ export type GameCountOrderByAggregateInput = {
   status?: Prisma.SortOrder
   inviteCode?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
+  archivedAt?: Prisma.SortOrder
 }
 
 export type GameMaxOrderByAggregateInput = {
@@ -342,6 +362,7 @@ export type GameMaxOrderByAggregateInput = {
   status?: Prisma.SortOrder
   inviteCode?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
+  archivedAt?: Prisma.SortOrder
 }
 
 export type GameMinOrderByAggregateInput = {
@@ -351,6 +372,7 @@ export type GameMinOrderByAggregateInput = {
   status?: Prisma.SortOrder
   inviteCode?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
+  archivedAt?: Prisma.SortOrder
 }
 
 export type GameScalarRelationFilter = {
@@ -404,6 +426,10 @@ export type EnumGameStatusFieldUpdateOperationsInput = {
   set?: $Enums.GameStatus
 }
 
+export type NullableDateTimeFieldUpdateOperationsInput = {
+  set?: Date | string | null
+}
+
 export type GameCreateNestedOneWithoutParticipantsInput = {
   create?: Prisma.XOR<Prisma.GameCreateWithoutParticipantsInput, Prisma.GameUncheckedCreateWithoutParticipantsInput>
   connectOrCreate?: Prisma.GameCreateOrConnectWithoutParticipantsInput
@@ -438,6 +464,7 @@ export type GameCreateWithoutCreatorInput = {
   status?: $Enums.GameStatus
   inviteCode: string
   createdAt?: Date | string
+  archivedAt?: Date | string | null
   participants?: Prisma.ParticipantCreateNestedManyWithoutGameInput
   exclusions?: Prisma.ExclusionCreateNestedManyWithoutGameInput
 }
@@ -448,6 +475,7 @@ export type GameUncheckedCreateWithoutCreatorInput = {
   status?: $Enums.GameStatus
   inviteCode: string
   createdAt?: Date | string
+  archivedAt?: Date | string | null
   participants?: Prisma.ParticipantUncheckedCreateNestedManyWithoutGameInput
   exclusions?: Prisma.ExclusionUncheckedCreateNestedManyWithoutGameInput
 }
@@ -488,6 +516,7 @@ export type GameScalarWhereInput = {
   status?: Prisma.EnumGameStatusFilter<"Game"> | $Enums.GameStatus
   inviteCode?: Prisma.StringFilter<"Game"> | string
   createdAt?: Prisma.DateTimeFilter<"Game"> | Date | string
+  archivedAt?: Prisma.DateTimeNullableFilter<"Game"> | Date | string | null
 }
 
 export type GameCreateWithoutParticipantsInput = {
@@ -496,6 +525,7 @@ export type GameCreateWithoutParticipantsInput = {
   status?: $Enums.GameStatus
   inviteCode: string
   createdAt?: Date | string
+  archivedAt?: Date | string | null
   creator: Prisma.UserCreateNestedOneWithoutCreatedGamesInput
   exclusions?: Prisma.ExclusionCreateNestedManyWithoutGameInput
 }
@@ -507,6 +537,7 @@ export type GameUncheckedCreateWithoutParticipantsInput = {
   status?: $Enums.GameStatus
   inviteCode: string
   createdAt?: Date | string
+  archivedAt?: Date | string | null
   exclusions?: Prisma.ExclusionUncheckedCreateNestedManyWithoutGameInput
 }
 
@@ -532,6 +563,7 @@ export type GameUpdateWithoutParticipantsInput = {
   status?: Prisma.EnumGameStatusFieldUpdateOperationsInput | $Enums.GameStatus
   inviteCode?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  archivedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   creator?: Prisma.UserUpdateOneRequiredWithoutCreatedGamesNestedInput
   exclusions?: Prisma.ExclusionUpdateManyWithoutGameNestedInput
 }
@@ -543,6 +575,7 @@ export type GameUncheckedUpdateWithoutParticipantsInput = {
   status?: Prisma.EnumGameStatusFieldUpdateOperationsInput | $Enums.GameStatus
   inviteCode?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  archivedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   exclusions?: Prisma.ExclusionUncheckedUpdateManyWithoutGameNestedInput
 }
 
@@ -552,6 +585,7 @@ export type GameCreateWithoutExclusionsInput = {
   status?: $Enums.GameStatus
   inviteCode: string
   createdAt?: Date | string
+  archivedAt?: Date | string | null
   creator: Prisma.UserCreateNestedOneWithoutCreatedGamesInput
   participants?: Prisma.ParticipantCreateNestedManyWithoutGameInput
 }
@@ -563,6 +597,7 @@ export type GameUncheckedCreateWithoutExclusionsInput = {
   status?: $Enums.GameStatus
   inviteCode: string
   createdAt?: Date | string
+  archivedAt?: Date | string | null
   participants?: Prisma.ParticipantUncheckedCreateNestedManyWithoutGameInput
 }
 
@@ -588,6 +623,7 @@ export type GameUpdateWithoutExclusionsInput = {
   status?: Prisma.EnumGameStatusFieldUpdateOperationsInput | $Enums.GameStatus
   inviteCode?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  archivedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   creator?: Prisma.UserUpdateOneRequiredWithoutCreatedGamesNestedInput
   participants?: Prisma.ParticipantUpdateManyWithoutGameNestedInput
 }
@@ -599,6 +635,7 @@ export type GameUncheckedUpdateWithoutExclusionsInput = {
   status?: Prisma.EnumGameStatusFieldUpdateOperationsInput | $Enums.GameStatus
   inviteCode?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  archivedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   participants?: Prisma.ParticipantUncheckedUpdateManyWithoutGameNestedInput
 }
 
@@ -608,6 +645,7 @@ export type GameCreateManyCreatorInput = {
   status?: $Enums.GameStatus
   inviteCode: string
   createdAt?: Date | string
+  archivedAt?: Date | string | null
 }
 
 export type GameUpdateWithoutCreatorInput = {
@@ -616,6 +654,7 @@ export type GameUpdateWithoutCreatorInput = {
   status?: Prisma.EnumGameStatusFieldUpdateOperationsInput | $Enums.GameStatus
   inviteCode?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  archivedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   participants?: Prisma.ParticipantUpdateManyWithoutGameNestedInput
   exclusions?: Prisma.ExclusionUpdateManyWithoutGameNestedInput
 }
@@ -626,6 +665,7 @@ export type GameUncheckedUpdateWithoutCreatorInput = {
   status?: Prisma.EnumGameStatusFieldUpdateOperationsInput | $Enums.GameStatus
   inviteCode?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  archivedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   participants?: Prisma.ParticipantUncheckedUpdateManyWithoutGameNestedInput
   exclusions?: Prisma.ExclusionUncheckedUpdateManyWithoutGameNestedInput
 }
@@ -636,6 +676,7 @@ export type GameUncheckedUpdateManyWithoutCreatorInput = {
   status?: Prisma.EnumGameStatusFieldUpdateOperationsInput | $Enums.GameStatus
   inviteCode?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  archivedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
 }
 
 
@@ -685,6 +726,7 @@ export type GameSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = r
   status?: boolean
   inviteCode?: boolean
   createdAt?: boolean
+  archivedAt?: boolean
   creator?: boolean | Prisma.UserDefaultArgs<ExtArgs>
   participants?: boolean | Prisma.Game$participantsArgs<ExtArgs>
   exclusions?: boolean | Prisma.Game$exclusionsArgs<ExtArgs>
@@ -698,6 +740,7 @@ export type GameSelectCreateManyAndReturn<ExtArgs extends runtime.Types.Extensio
   status?: boolean
   inviteCode?: boolean
   createdAt?: boolean
+  archivedAt?: boolean
   creator?: boolean | Prisma.UserDefaultArgs<ExtArgs>
 }, ExtArgs["result"]["game"]>
 
@@ -708,6 +751,7 @@ export type GameSelectUpdateManyAndReturn<ExtArgs extends runtime.Types.Extensio
   status?: boolean
   inviteCode?: boolean
   createdAt?: boolean
+  archivedAt?: boolean
   creator?: boolean | Prisma.UserDefaultArgs<ExtArgs>
 }, ExtArgs["result"]["game"]>
 
@@ -718,9 +762,10 @@ export type GameSelectScalar = {
   status?: boolean
   inviteCode?: boolean
   createdAt?: boolean
+  archivedAt?: boolean
 }
 
-export type GameOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "title" | "creatorId" | "status" | "inviteCode" | "createdAt", ExtArgs["result"]["game"]>
+export type GameOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "title" | "creatorId" | "status" | "inviteCode" | "createdAt" | "archivedAt", ExtArgs["result"]["game"]>
 export type GameInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   creator?: boolean | Prisma.UserDefaultArgs<ExtArgs>
   participants?: boolean | Prisma.Game$participantsArgs<ExtArgs>
@@ -748,6 +793,7 @@ export type $GamePayload<ExtArgs extends runtime.Types.Extensions.InternalArgs =
     status: $Enums.GameStatus
     inviteCode: string
     createdAt: Date
+    archivedAt: Date | null
   }, ExtArgs["result"]["game"]>
   composites: {}
 }
@@ -1180,6 +1226,7 @@ export interface GameFieldRefs {
   readonly status: Prisma.FieldRef<"Game", 'GameStatus'>
   readonly inviteCode: Prisma.FieldRef<"Game", 'String'>
   readonly createdAt: Prisma.FieldRef<"Game", 'DateTime'>
+  readonly archivedAt: Prisma.FieldRef<"Game", 'DateTime'>
 }
     
 

@@ -1,9 +1,13 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 import {
+  canArchiveGame,
   canManageExclusions,
+  canManageOfflineParticipant,
+  canRenameGame,
   canViewParticipantResult,
   resolveJoinAction,
+  splitGamesByArchive,
   toLobbyGame,
 } from '../src/lib/game-access';
 
@@ -66,12 +70,14 @@ describe('toLobbyGame', () => {
         status: 'COMPLETED',
         createdAt: new Date('2026-12-01'),
         inviteCode: 'ABCD1234',
+        archivedAt: null,
       },
       participants,
       actorUserId: 'u1',
     });
 
     assert.equal('receiverId' in lobby.participants[0]!, false);
+    assert.equal(lobby.archivedAt, null);
   });
 
   it('gives inviteCode only to creator in DRAFT', () => {
@@ -83,6 +89,7 @@ describe('toLobbyGame', () => {
         status: 'DRAFT',
         createdAt: new Date('2026-12-01'),
         inviteCode: 'ABCD1234',
+        archivedAt: null,
       },
       participants,
       actorUserId: 'u1',
@@ -95,6 +102,7 @@ describe('toLobbyGame', () => {
         status: 'DRAFT',
         createdAt: new Date('2026-12-01'),
         inviteCode: 'ABCD1234',
+        archivedAt: null,
       },
       participants,
       actorUserId: 'u2',
@@ -132,5 +140,55 @@ describe('canManageExclusions', () => {
   it('allows only the creator', () => {
     assert.equal(canManageExclusions(true), true);
     assert.equal(canManageExclusions(false), false);
+  });
+});
+
+describe('canManageOfflineParticipant', () => {
+  it('разрешает правку и удаление только создателю для оффлайн в DRAFT', () => {
+    assert.equal(
+      canManageOfflineParticipant({ isCreator: true, status: 'DRAFT', isOffline: true }),
+      true,
+    );
+    assert.equal(
+      canManageOfflineParticipant({ isCreator: false, status: 'DRAFT', isOffline: true }),
+      false,
+    );
+    assert.equal(
+      canManageOfflineParticipant({ isCreator: true, status: 'COMPLETED', isOffline: true }),
+      false,
+    );
+    assert.equal(
+      canManageOfflineParticipant({ isCreator: true, status: 'DRAFT', isOffline: false }),
+      false,
+    );
+  });
+});
+
+describe('canRenameGame', () => {
+  it('разрешает переименование только создателю', () => {
+    assert.equal(canRenameGame(true), true);
+    assert.equal(canRenameGame(false), false);
+  });
+});
+
+describe('canArchiveGame', () => {
+  it('разрешает архив только создателю после жеребьевки', () => {
+    assert.equal(canArchiveGame({ isCreator: true, status: 'COMPLETED' }), true);
+    assert.equal(canArchiveGame({ isCreator: false, status: 'COMPLETED' }), false);
+    assert.equal(canArchiveGame({ isCreator: true, status: 'DRAFT' }), false);
+    assert.equal(canArchiveGame({ isCreator: true, status: 'STARTED' }), false);
+  });
+});
+
+describe('splitGamesByArchive', () => {
+  it('делит активные и архивные игры, сохраняя порядок', () => {
+    const games = [
+      { id: 'a', archivedAt: null },
+      { id: 'b', archivedAt: new Date('2026-12-20') },
+      { id: 'c', archivedAt: null },
+    ];
+    const split = splitGamesByArchive(games);
+    assert.deepEqual(split.active.map((game) => game.id), ['a', 'c']);
+    assert.deepEqual(split.archived.map((game) => game.id), ['b']);
   });
 });

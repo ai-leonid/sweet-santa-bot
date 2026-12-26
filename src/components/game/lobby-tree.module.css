@@ -2,7 +2,7 @@
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 8px;
+  gap: 4px;
 }
 
 .scene {
@@ -19,6 +19,7 @@
 
 .toy {
   position: absolute;
+  z-index: 2;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -75,12 +76,80 @@
   min-height: 44px;
 }
 
+.treeBtn {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+}
+
+.treeTap {
+  animation: treeWiggle 280ms ease-out;
+}
+
+:global(html[data-motion='off']) .treeTap {
+  animation: none;
+}
+
+@keyframes treeWiggle {
+  0% {
+    transform: rotate(0deg);
+  }
+  30% {
+    transform: rotate(-1.6deg);
+  }
+  60% {
+    transform: rotate(1.4deg);
+  }
+  100% {
+    transform: rotate(0deg);
+  }
+}
+
+.disco .svg {
+  animation: discoHue 4s ease-in-out 1;
+  transform-origin: 50% 90%;
+}
+
+.discoStill .svg {
+  filter: hue-rotate(40deg) saturate(1.4);
+  animation: none;
+}
+
+@keyframes discoHue {
+  0%,
+  100% {
+    filter: none;
+    transform: rotate(0deg);
+  }
+  25% {
+    filter: hue-rotate(50deg) saturate(1.5);
+    transform: rotate(-1.4deg);
+  }
+  50% {
+    filter: hue-rotate(-20deg) saturate(1.6);
+    transform: rotate(1.4deg);
+  }
+  75% {
+    filter: hue-rotate(-30deg) saturate(1.4);
+    transform: rotate(-1deg);
+  }
+}
+
 .starGlow {
   transform-origin: 120px 22px;
 }
 
 :global(html[data-motion='full']) .starGlow {
   animation: starPulse 2.4s ease-in-out infinite;
+}
+
+:global(html[data-motion='light']) .disco .svg,
+:global(html[data-motion='off']) .disco .svg {
+  animation: none;
+  filter: hue-rotate(40deg) saturate(1.4);
 }
 
 :global(html[data-motion='full']) .lights circle {

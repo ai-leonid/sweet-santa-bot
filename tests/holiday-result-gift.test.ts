@@ -2,10 +2,30 @@ import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 import {
   GIFT_OPEN_ERROR,
+  GIFT_OPEN_LABEL,
+  GIFT_OWN_CONFIRM,
   createGiftViewState,
+  offlineGiftConfirmText,
   reduceGiftView,
   shouldRenderReceiverName,
 } from '../src/lib/holiday/result-gift';
+
+describe('GIFT_OPEN_LABEL', () => {
+  it('просит показать, кому уходит подарок', () => {
+    assert.equal(GIFT_OPEN_LABEL, 'Показать кому мой подарок');
+  });
+});
+
+describe('gift confirm texts', () => {
+  it('спрашивает перед своим подарком и подарком оффлайн-участника', () => {
+    assert.equal(GIFT_OWN_CONFIRM, 'Вы уверены, что хотите посмотреть, кому вы дарите?');
+    assert.equal(
+      offlineGiftConfirmText('участник 1'),
+      'Вы уверены, что хотите посмотреть, кому дарит участник 1?',
+    );
+  });
+});
+
 
 describe('reduceGiftView', () => {
   it('до клика держит коробку закрытой без имени', () => {

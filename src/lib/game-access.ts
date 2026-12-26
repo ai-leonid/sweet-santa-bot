@@ -26,6 +26,7 @@ export type LobbyGame = {
   creatorId: string;
   status: 'DRAFT' | 'STARTED' | 'COMPLETED';
   createdAt: Date;
+  archivedAt: Date | null;
   inviteCode: string | null;
   participants: LobbyParticipant[];
 };
@@ -38,6 +39,7 @@ export function toLobbyGame(input: {
     status: 'DRAFT' | 'STARTED' | 'COMPLETED';
     createdAt: Date;
     inviteCode: string;
+    archivedAt: Date | null;
   };
   participants: Array<LobbyParticipant & { receiverId?: string | null }>;
   actorUserId: string;
@@ -51,6 +53,7 @@ export function toLobbyGame(input: {
     creatorId: input.game.creatorId,
     status: input.game.status,
     createdAt: input.game.createdAt,
+    archivedAt: input.game.archivedAt,
     inviteCode: canSeeInvite ? input.game.inviteCode : null,
     participants: input.participants.map((participant) => ({
       id: participant.id,
@@ -77,4 +80,36 @@ export function normalizeInviteCode(inviteCode: string): string {
 
 export function canManageExclusions(isCreator: boolean): boolean {
   return isCreator;
+}
+
+export function canManageOfflineParticipant(input: {
+  isCreator: boolean;
+  status: 'DRAFT' | 'STARTED' | 'COMPLETED';
+  isOffline: boolean;
+}): boolean {
+  return input.isCreator && input.status === 'DRAFT' && input.isOffline;
+}
+
+export function canRenameGame(isCreator: boolean): boolean {
+  return isCreator;
+}
+
+export function canArchiveGame(input: {
+  isCreator: boolean;
+  status: 'DRAFT' | 'STARTED' | 'COMPLETED';
+}): boolean {
+  return input.isCreator && input.status === 'COMPLETED';
+}
+
+export function splitGamesByArchive<T extends { archivedAt: Date | string | null }>(games: T[]): {
+  active: T[];
+  archived: T[];
+} {
+  const active: T[] = [];
+  const archived: T[] = [];
+  for (const game of games) {
+    if (game.archivedAt) archived.push(game);
+    else active.push(game);
+  }
+  return { active, archived };
 }

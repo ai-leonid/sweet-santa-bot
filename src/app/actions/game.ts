@@ -4,6 +4,9 @@ import { prisma } from '@/lib/prisma';
 import { getCurrentUser } from './auth';
 import type { Game } from '@/app/generated/prisma/client';
 import {
+  canArchiveGame,
+  canManageOfflineParticipant,
+  canRenameGame,
   resolveJoinAction,
   toLobbyGame,
   type LobbyGame,
@@ -329,4 +332,224 @@ export async function addOfflineParticipant(initData: string, gameId: string, na
          console.error('Add offline participant error:', error);
          return { success: false, error: 'Failed to add participant' };
     }
+}
+
+export async function updateOfflineParticipant(
+  initData: string,
+  gameId: string,
+  participantId: string,
+  name: string,
+) {
+  const auth = await getCurrentUser(initData);
+  if (!auth.success || !auth.user) {
+    return { success: false, error: 'Unauthorized' };
+  }
+
+  const parsedGameId = parseId(gameId);
+  if (!parsedGameId.ok) {
+    return { success: false, error: parsedGameId.error };
+  }
+  const parsedParticipantId = parseId(participantId);
+  if (!parsedParticipantId.ok) {
+    return { success: false, error: parsedParticipantId.error };
+  }
+  const parsedName = parseOfflineName(name);
+  if (!parsedName.ok) {
+    return { success: false, error: parsedName.error };
+  }
+
+  const actorId = auth.user.id;
+
+  try {
+    const updated = await prisma.$transaction(async (tx) => {
+      const game = await tx.game.findUnique({
+        where: { id: parsedGameId.value },
+      });
+      if (!game) return { ok: false as const, error: 'Game not found' };
+
+      const participant = await tx.participant.findUnique({
+        where: { id: parsedParticipantId.value },
+      });
+      if (!participant || participant.gameId !== game.id) {
+        return { ok: false as const, error: 'Participant not found' };
+      }
+
+      if (!canManageOfflineParticipant({
+        isCreator: game.creatorId === actorId,
+        status: game.status,
+        isOffline: participant.isOffline,
+      })) {
+        return { ok: false as const, error: 'Нельзя изменить этого участника' };
+      }
+
+      await tx.participant.update({
+        where: { id: participant.id },
+        data: { name: parsedName.value },
+      });
+      return { ok: true as const };
+    });
+
+    if (!updated.ok) {
+      return { success: false, error: updated.error };
+    }
+    return { success: true };
+  } catch (error) {
+    console.error('Update offline participant error:', error);
+    return { success: false, error: 'Failed to update participant' };
+  }
+}
+
+export async function removeOfflineParticipant(
+  initData: string,
+  gameId: string,
+  participantId: string,
+) {
+  const auth = await getCurrentUser(initData);
+  if (!auth.success || !auth.user) {
+    return { success: false, error: 'Unauthorized' };
+  }
+
+  const parsedGameId = parseId(gameId);
+  if (!parsedGameId.ok) {
+    return { success: false, error: parsedGameId.error };
+  }
+  const parsedParticipantId = parseId(participantId);
+  if (!parsedParticipantId.ok) {
+    return { success: false, error: parsedParticipantId.error };
+  }
+
+  const actorId = auth.user.id;
+
+  try {
+    const removed = await prisma.$transaction(async (tx) => {
+      const game = await tx.game.findUnique({
+        where: { id: parsedGameId.value },
+      });
+      if (!game) return { ok: false as const, error: 'Game not found' };
+
+      const participant = await tx.participant.findUnique({
+        where: { id: parsedParticipantId.value },
+      });
+      if (!participant || participant.gameId !== game.id) {
+        return { ok: false as const, error: 'Participant not found' };
+      }
+
+      if (!canManageOfflineParticipant({
+        isCreator: game.creatorId === actorId,
+        status: game.status,
+        isOffline: participant.isOffline,
+      })) {
+        return { ok: false as const, error: 'Нельзя удалить этого участника' };
+      }
+
+      // стоп-листы уходят каскадом вместе с участником
+      await tx.participant.delete({
+        where: { id: participant.id },
+      });
+      return { ok: true as const };
+    });
+
+    if (!removed.ok) {
+      return { success: false, error: removed.error };
+    }
+    return { success: true };
+  } catch (error) {
+    console.error('Remove offline participant error:', error);
+    return { success: false, error: 'Failed to remove participant' };
+  }
+}
+
+export async function updateGameTitle(
+  initData: string,
+  gameId: string,
+  title: string,
+) {
+  const auth = await getCurrentUser(initData);
+  if (!auth.success || !auth.user) {
+    return { success: false, error: 'Unauthorized' };
+  }
+
+  const parsedGameId = parseId(gameId);
+  if (!parsedGameId.ok) {
+    return { success: false, error: parsedGameId.error };
+  }
+  const parsedTitle = parseTitle(title);
+  if (!parsedTitle.ok) {
+    return { success: false, error: parsedTitle.error };
+  }
+
+  try {
+    const game = await prisma.game.findUnique({
+      where: { id: parsedGameId.value },
+    });
+    if (!game) {
+      return { success: false, error: 'Game not found' };
+    }
+
+    if (!canRenameGame(game.creatorId === auth.user.id)) {
+      return { success: false, error: 'Только создатель может менять название' };
+    }
+
+    await prisma.game.update({
+      where: { id: game.id },
+      data: { title: parsedTitle.value },
+    });
+
+    return { success: true };
+  } catch (error) {
+    console.error('Update game title error:', error);
+    return { success: false, error: 'Failed to update game title' };
+  }
+}
+
+export type SetGameArchivedResult = {
+  success: boolean;
+  archivedAt?: Date | null;
+  error?: string;
+};
+
+export async function setGameArchived(
+  initData: string,
+  gameId: string,
+  archived: boolean,
+): Promise<SetGameArchivedResult> {
+  const auth = await getCurrentUser(initData);
+  if (!auth.success || !auth.user) {
+    return { success: false, error: 'Unauthorized' };
+  }
+
+  const parsedGameId = parseId(gameId);
+  if (!parsedGameId.ok) {
+    return { success: false, error: parsedGameId.error };
+  }
+
+  try {
+    const game = await prisma.game.findUnique({
+      where: { id: parsedGameId.value },
+    });
+
+    if (!game) {
+      return { success: false, error: 'Game not found' };
+    }
+
+    const isCreator = game.creatorId === auth.user.id;
+    if (!canArchiveGame({ isCreator, status: game.status })) {
+      return {
+        success: false,
+        error: isCreator ? 'Archive only after the draw' : 'Only creator can archive the game',
+      };
+    }
+
+    // повторный архив не двигает дату, чтобы список не прыгал
+    const archivedAt = archived ? (game.archivedAt ?? new Date()) : null;
+    const updated = await prisma.game.update({
+      where: { id: game.id },
+      data: { archivedAt },
+    });
+
+    return { success: true, archivedAt: updated.archivedAt };
+  } catch (error) {
+    console.error('Set game archived error:', error);
+    return { success: false, error: 'Failed to update archive' };
+  }
 }

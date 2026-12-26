@@ -11,6 +11,8 @@ import {
 } from '@/lib/holiday/calendar';
 import { HOME_GAMES_TITLE } from '@/lib/holiday/copy';
 import { HeaderSecretSlot } from '@/components/holiday/secret-scene';
+import { useHolidayTap } from '@/components/holiday/holiday-tap';
+import { useHoliday } from '@/components/providers/holiday-provider';
 
 function NewYearClock() {
   const [label, setLabel] = useState('00:00:00');
@@ -38,6 +40,9 @@ function NewYearClock() {
 
 export function HomeHeader({ firstName }: { firstName?: string | null }) {
   const [now, setNow] = useState<Date | null>(null);
+  const { tapSecret } = useHoliday();
+  const flakeTap = useHolidayTap();
+  const santaTap = useHolidayTap();
 
   useEffect(() => {
     const refresh = () => setNow(new Date());
@@ -64,7 +69,27 @@ export function HomeHeader({ firstName }: { firstName?: string | null }) {
       <p className="text-sm text-muted-foreground">{now ? getDayGreeting(now) : 'Пора творить новогодние чудеса!'}</p>
       {isEve ? <NewYearClock /> : null}
       {seasonLine ? <p className="text-sm text-holiday-pine">{seasonLine}</p> : null}
-      <h1 className="pt-2 text-2xl font-bold">{HOME_GAMES_TITLE}</h1>
+      <div className="flex items-center gap-2 pt-1">
+        <h1 className="text-2xl font-bold">{HOME_GAMES_TITLE}</h1>
+        <button
+          type="button"
+          className="holidayTap inline-flex min-h-11 min-w-11 items-center justify-center rounded-full border border-border bg-card text-lg"
+          aria-label="Снежинка у заголовка"
+          onClick={() => tapSecret('blizzard')}
+          {...flakeTap.tapProps}
+        >
+          *
+        </button>
+        <button
+          type="button"
+          className="holidayTap inline-flex min-h-11 min-w-11 items-center justify-center rounded-full border border-border bg-card p-1"
+          aria-label="Санта в шапке"
+          onClick={() => tapSecret('santa')}
+          {...santaTap.tapProps}
+        >
+          <img src="/holiday/santa.svg" alt="" width={36} height={36} />
+        </button>
+      </div>
       <HeaderSecretSlot />
     </div>
   );
