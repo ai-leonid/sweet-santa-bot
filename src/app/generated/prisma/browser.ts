@@ -23,6 +23,11 @@ export * from './enums.ts';
  */
 export type User = Prisma.UserModel
 /**
+ * Model BotSession
+ * 
+ */
+export type BotSession = Prisma.BotSessionModel
+/**
  * Model Game
  * 
  */

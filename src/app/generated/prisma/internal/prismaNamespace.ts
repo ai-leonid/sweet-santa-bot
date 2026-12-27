@@ -385,6 +385,7 @@ type FieldRefInputType<Model, FieldType> = Model extends never ? never : FieldRe
 
 export const ModelName = {
   User: 'User',
+  BotSession: 'BotSession',
   Game: 'Game',
   Participant: 'Participant',
   Exclusion: 'Exclusion',
@@ -404,7 +405,7 @@ export type TypeMap<ExtArgs extends runtime.Types.Extensions.InternalArgs = runt
     omit: GlobalOmitOptions
   }
   meta: {
-    modelProps: "user" | "game" | "participant" | "exclusion" | "holidayProgress"
+    modelProps: "user" | "botSession" | "game" | "participant" | "exclusion" | "holidayProgress"
     txIsolationLevel: TransactionIsolationLevel
   }
   model: {
@@ -479,6 +480,80 @@ export type TypeMap<ExtArgs extends runtime.Types.Extensions.InternalArgs = runt
         count: {
           args: Prisma.UserCountArgs<ExtArgs>
           result: runtime.Types.Utils.Optional<Prisma.UserCountAggregateOutputType> | number
+        }
+      }
+    }
+    BotSession: {
+      payload: Prisma.$BotSessionPayload<ExtArgs>
+      fields: Prisma.BotSessionFieldRefs
+      operations: {
+        findUnique: {
+          args: Prisma.BotSessionFindUniqueArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$BotSessionPayload> | null
+        }
+        findUniqueOrThrow: {
+          args: Prisma.BotSessionFindUniqueOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$BotSessionPayload>
+        }
+        findFirst: {
+          args: Prisma.BotSessionFindFirstArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$BotSessionPayload> | null
+        }
+        findFirstOrThrow: {
+          args: Prisma.BotSessionFindFirstOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$BotSessionPayload>
+        }
+        findMany: {
+          args: Prisma.BotSessionFindManyArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$BotSessionPayload>[]
+        }
+        create: {
+          args: Prisma.BotSessionCreateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$BotSessionPayload>
+        }
+        createMany: {
+          args: Prisma.BotSessionCreateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        createManyAndReturn: {
+          args: Prisma.BotSessionCreateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$BotSessionPayload>[]
+        }
+        delete: {
+          args: Prisma.BotSessionDeleteArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$BotSessionPayload>
+        }
+        update: {
+          args: Prisma.BotSessionUpdateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$BotSessionPayload>
+        }
+        deleteMany: {
+          args: Prisma.BotSessionDeleteManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateMany: {
+          args: Prisma.BotSessionUpdateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateManyAndReturn: {
+          args: Prisma.BotSessionUpdateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$BotSessionPayload>[]
+        }
+        upsert: {
+          args: Prisma.BotSessionUpsertArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$BotSessionPayload>
+        }
+        aggregate: {
+          args: Prisma.BotSessionAggregateArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.AggregateBotSession>
+        }
+        groupBy: {
+          args: Prisma.BotSessionGroupByArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.BotSessionGroupByOutputType>[]
+        }
+        count: {
+          args: Prisma.BotSessionCountArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.BotSessionCountAggregateOutputType> | number
         }
       }
     }
@@ -823,10 +898,19 @@ export const UserScalarFieldEnum = {
   username: 'username',
   firstName: 'firstName',
   lastName: 'lastName',
+  telegramChatId: 'telegramChatId',
   createdAt: 'createdAt'
 } as const
 
 export type UserScalarFieldEnum = (typeof UserScalarFieldEnum)[keyof typeof UserScalarFieldEnum]
+
+
+export const BotSessionScalarFieldEnum = {
+  key: 'key',
+  value: 'value'
+} as const
+
+export type BotSessionScalarFieldEnum = (typeof BotSessionScalarFieldEnum)[keyof typeof BotSessionScalarFieldEnum]
 
 
 export const GameScalarFieldEnum = {
@@ -1079,6 +1163,7 @@ export type PrismaClientOptions = ({
 }
 export type GlobalOmitConfig = {
   user?: Prisma.UserOmit
+  botSession?: Prisma.BotSessionOmit
   game?: Prisma.GameOmit
   participant?: Prisma.ParticipantOmit
   exclusion?: Prisma.ExclusionOmit

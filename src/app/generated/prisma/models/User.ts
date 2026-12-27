@@ -30,6 +30,7 @@ export type UserMinAggregateOutputType = {
   username: string | null
   firstName: string | null
   lastName: string | null
+  telegramChatId: string | null
   createdAt: Date | null
 }
 
@@ -39,6 +40,7 @@ export type UserMaxAggregateOutputType = {
   username: string | null
   firstName: string | null
   lastName: string | null
+  telegramChatId: string | null
   createdAt: Date | null
 }
 
@@ -48,6 +50,7 @@ export type UserCountAggregateOutputType = {
   username: number
   firstName: number
   lastName: number
+  telegramChatId: number
   createdAt: number
   _all: number
 }
@@ -59,6 +62,7 @@ export type UserMinAggregateInputType = {
   username?: true
   firstName?: true
   lastName?: true
+  telegramChatId?: true
   createdAt?: true
 }
 
@@ -68,6 +72,7 @@ export type UserMaxAggregateInputType = {
   username?: true
   firstName?: true
   lastName?: true
+  telegramChatId?: true
   createdAt?: true
 }
 
@@ -77,6 +82,7 @@ export type UserCountAggregateInputType = {
   username?: true
   firstName?: true
   lastName?: true
+  telegramChatId?: true
   createdAt?: true
   _all?: true
 }
@@ -159,6 +165,7 @@ export type UserGroupByOutputType = {
   username: string | null
   firstName: string | null
   lastName: string | null
+  telegramChatId: string | null
   createdAt: Date
   _count: UserCountAggregateOutputType | null
   _min: UserMinAggregateOutputType | null
@@ -189,6 +196,7 @@ export type UserWhereInput = {
   username?: Prisma.StringNullableFilter<"User"> | string | null
   firstName?: Prisma.StringNullableFilter<"User"> | string | null
   lastName?: Prisma.StringNullableFilter<"User"> | string | null
+  telegramChatId?: Prisma.StringNullableFilter<"User"> | string | null
   createdAt?: Prisma.DateTimeFilter<"User"> | Date | string
   createdGames?: Prisma.GameListRelationFilter
   participations?: Prisma.ParticipantListRelationFilter
@@ -201,6 +209,7 @@ export type UserOrderByWithRelationInput = {
   username?: Prisma.SortOrderInput | Prisma.SortOrder
   firstName?: Prisma.SortOrderInput | Prisma.SortOrder
   lastName?: Prisma.SortOrderInput | Prisma.SortOrder
+  telegramChatId?: Prisma.SortOrderInput | Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   createdGames?: Prisma.GameOrderByRelationAggregateInput
   participations?: Prisma.ParticipantOrderByRelationAggregateInput
@@ -216,6 +225,7 @@ export type UserWhereUniqueInput = Prisma.AtLeast<{
   username?: Prisma.StringNullableFilter<"User"> | string | null
   firstName?: Prisma.StringNullableFilter<"User"> | string | null
   lastName?: Prisma.StringNullableFilter<"User"> | string | null
+  telegramChatId?: Prisma.StringNullableFilter<"User"> | string | null
   createdAt?: Prisma.DateTimeFilter<"User"> | Date | string
   createdGames?: Prisma.GameListRelationFilter
   participations?: Prisma.ParticipantListRelationFilter
@@ -228,6 +238,7 @@ export type UserOrderByWithAggregationInput = {
   username?: Prisma.SortOrderInput | Prisma.SortOrder
   firstName?: Prisma.SortOrderInput | Prisma.SortOrder
   lastName?: Prisma.SortOrderInput | Prisma.SortOrder
+  telegramChatId?: Prisma.SortOrderInput | Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   _count?: Prisma.UserCountOrderByAggregateInput
   _max?: Prisma.UserMaxOrderByAggregateInput
@@ -243,6 +254,7 @@ export type UserScalarWhereWithAggregatesInput = {
   username?: Prisma.StringNullableWithAggregatesFilter<"User"> | string | null
   firstName?: Prisma.StringNullableWithAggregatesFilter<"User"> | string | null
   lastName?: Prisma.StringNullableWithAggregatesFilter<"User"> | string | null
+  telegramChatId?: Prisma.StringNullableWithAggregatesFilter<"User"> | string | null
   createdAt?: Prisma.DateTimeWithAggregatesFilter<"User"> | Date | string
 }
 
@@ -252,6 +264,7 @@ export type UserCreateInput = {
   username?: string | null
   firstName?: string | null
   lastName?: string | null
+  telegramChatId?: string | null
   createdAt?: Date | string
   createdGames?: Prisma.GameCreateNestedManyWithoutCreatorInput
   participations?: Prisma.ParticipantCreateNestedManyWithoutUserInput
@@ -264,6 +277,7 @@ export type UserUncheckedCreateInput = {
   username?: string | null
   firstName?: string | null
   lastName?: string | null
+  telegramChatId?: string | null
   createdAt?: Date | string
   createdGames?: Prisma.GameUncheckedCreateNestedManyWithoutCreatorInput
   participations?: Prisma.ParticipantUncheckedCreateNestedManyWithoutUserInput
@@ -276,6 +290,7 @@ export type UserUpdateInput = {
   username?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   firstName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   lastName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  telegramChatId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   createdGames?: Prisma.GameUpdateManyWithoutCreatorNestedInput
   participations?: Prisma.ParticipantUpdateManyWithoutUserNestedInput
@@ -288,6 +303,7 @@ export type UserUncheckedUpdateInput = {
   username?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   firstName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   lastName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  telegramChatId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   createdGames?: Prisma.GameUncheckedUpdateManyWithoutCreatorNestedInput
   participations?: Prisma.ParticipantUncheckedUpdateManyWithoutUserNestedInput
@@ -300,6 +316,7 @@ export type UserCreateManyInput = {
   username?: string | null
   firstName?: string | null
   lastName?: string | null
+  telegramChatId?: string | null
   createdAt?: Date | string
 }
 
@@ -309,6 +326,7 @@ export type UserUpdateManyMutationInput = {
   username?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   firstName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   lastName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  telegramChatId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
 }
 
@@ -318,6 +336,7 @@ export type UserUncheckedUpdateManyInput = {
   username?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   firstName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   lastName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  telegramChatId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
 }
 
@@ -327,6 +346,7 @@ export type UserCountOrderByAggregateInput = {
   username?: Prisma.SortOrder
   firstName?: Prisma.SortOrder
   lastName?: Prisma.SortOrder
+  telegramChatId?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
 }
 
@@ -336,6 +356,7 @@ export type UserMaxOrderByAggregateInput = {
   username?: Prisma.SortOrder
   firstName?: Prisma.SortOrder
   lastName?: Prisma.SortOrder
+  telegramChatId?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
 }
 
@@ -345,6 +366,7 @@ export type UserMinOrderByAggregateInput = {
   username?: Prisma.SortOrder
   firstName?: Prisma.SortOrder
   lastName?: Prisma.SortOrder
+  telegramChatId?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
 }
 
@@ -420,6 +442,7 @@ export type UserCreateWithoutCreatedGamesInput = {
   username?: string | null
   firstName?: string | null
   lastName?: string | null
+  telegramChatId?: string | null
   createdAt?: Date | string
   participations?: Prisma.ParticipantCreateNestedManyWithoutUserInput
   holidayProgress?: Prisma.HolidayProgressCreateNestedManyWithoutUserInput
@@ -431,6 +454,7 @@ export type UserUncheckedCreateWithoutCreatedGamesInput = {
   username?: string | null
   firstName?: string | null
   lastName?: string | null
+  telegramChatId?: string | null
   createdAt?: Date | string
   participations?: Prisma.ParticipantUncheckedCreateNestedManyWithoutUserInput
   holidayProgress?: Prisma.HolidayProgressUncheckedCreateNestedManyWithoutUserInput
@@ -458,6 +482,7 @@ export type UserUpdateWithoutCreatedGamesInput = {
   username?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   firstName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   lastName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  telegramChatId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   participations?: Prisma.ParticipantUpdateManyWithoutUserNestedInput
   holidayProgress?: Prisma.HolidayProgressUpdateManyWithoutUserNestedInput
@@ -469,6 +494,7 @@ export type UserUncheckedUpdateWithoutCreatedGamesInput = {
   username?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   firstName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   lastName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  telegramChatId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   participations?: Prisma.ParticipantUncheckedUpdateManyWithoutUserNestedInput
   holidayProgress?: Prisma.HolidayProgressUncheckedUpdateManyWithoutUserNestedInput
@@ -480,6 +506,7 @@ export type UserCreateWithoutParticipationsInput = {
   username?: string | null
   firstName?: string | null
   lastName?: string | null
+  telegramChatId?: string | null
   createdAt?: Date | string
   createdGames?: Prisma.GameCreateNestedManyWithoutCreatorInput
   holidayProgress?: Prisma.HolidayProgressCreateNestedManyWithoutUserInput
@@ -491,6 +518,7 @@ export type UserUncheckedCreateWithoutParticipationsInput = {
   username?: string | null
   firstName?: string | null
   lastName?: string | null
+  telegramChatId?: string | null
   createdAt?: Date | string
   createdGames?: Prisma.GameUncheckedCreateNestedManyWithoutCreatorInput
   holidayProgress?: Prisma.HolidayProgressUncheckedCreateNestedManyWithoutUserInput
@@ -518,6 +546,7 @@ export type UserUpdateWithoutParticipationsInput = {
   username?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   firstName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   lastName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  telegramChatId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   createdGames?: Prisma.GameUpdateManyWithoutCreatorNestedInput
   holidayProgress?: Prisma.HolidayProgressUpdateManyWithoutUserNestedInput
@@ -529,6 +558,7 @@ export type UserUncheckedUpdateWithoutParticipationsInput = {
   username?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   firstName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   lastName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  telegramChatId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   createdGames?: Prisma.GameUncheckedUpdateManyWithoutCreatorNestedInput
   holidayProgress?: Prisma.HolidayProgressUncheckedUpdateManyWithoutUserNestedInput
@@ -540,6 +570,7 @@ export type UserCreateWithoutHolidayProgressInput = {
   username?: string | null
   firstName?: string | null
   lastName?: string | null
+  telegramChatId?: string | null
   createdAt?: Date | string
   createdGames?: Prisma.GameCreateNestedManyWithoutCreatorInput
   participations?: Prisma.ParticipantCreateNestedManyWithoutUserInput
@@ -551,6 +582,7 @@ export type UserUncheckedCreateWithoutHolidayProgressInput = {
   username?: string | null
   firstName?: string | null
   lastName?: string | null
+  telegramChatId?: string | null
   createdAt?: Date | string
   createdGames?: Prisma.GameUncheckedCreateNestedManyWithoutCreatorInput
   participations?: Prisma.ParticipantUncheckedCreateNestedManyWithoutUserInput
@@ -578,6 +610,7 @@ export type UserUpdateWithoutHolidayProgressInput = {
   username?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   firstName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   lastName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  telegramChatId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   createdGames?: Prisma.GameUpdateManyWithoutCreatorNestedInput
   participations?: Prisma.ParticipantUpdateManyWithoutUserNestedInput
@@ -589,6 +622,7 @@ export type UserUncheckedUpdateWithoutHolidayProgressInput = {
   username?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   firstName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   lastName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  telegramChatId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   createdGames?: Prisma.GameUncheckedUpdateManyWithoutCreatorNestedInput
   participations?: Prisma.ParticipantUncheckedUpdateManyWithoutUserNestedInput
@@ -649,6 +683,7 @@ export type UserSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = r
   username?: boolean
   firstName?: boolean
   lastName?: boolean
+  telegramChatId?: boolean
   createdAt?: boolean
   createdGames?: boolean | Prisma.User$createdGamesArgs<ExtArgs>
   participations?: boolean | Prisma.User$participationsArgs<ExtArgs>
@@ -662,6 +697,7 @@ export type UserSelectCreateManyAndReturn<ExtArgs extends runtime.Types.Extensio
   username?: boolean
   firstName?: boolean
   lastName?: boolean
+  telegramChatId?: boolean
   createdAt?: boolean
 }, ExtArgs["result"]["user"]>
 
@@ -671,6 +707,7 @@ export type UserSelectUpdateManyAndReturn<ExtArgs extends runtime.Types.Extensio
   username?: boolean
   firstName?: boolean
   lastName?: boolean
+  telegramChatId?: boolean
   createdAt?: boolean
 }, ExtArgs["result"]["user"]>
 
@@ -680,10 +717,11 @@ export type UserSelectScalar = {
   username?: boolean
   firstName?: boolean
   lastName?: boolean
+  telegramChatId?: boolean
   createdAt?: boolean
 }
 
-export type UserOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "telegramId" | "username" | "firstName" | "lastName" | "createdAt", ExtArgs["result"]["user"]>
+export type UserOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "telegramId" | "username" | "firstName" | "lastName" | "telegramChatId" | "createdAt", ExtArgs["result"]["user"]>
 export type UserInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   createdGames?: boolean | Prisma.User$createdGamesArgs<ExtArgs>
   participations?: boolean | Prisma.User$participationsArgs<ExtArgs>
@@ -706,6 +744,7 @@ export type $UserPayload<ExtArgs extends runtime.Types.Extensions.InternalArgs =
     username: string | null
     firstName: string | null
     lastName: string | null
+    telegramChatId: string | null
     createdAt: Date
   }, ExtArgs["result"]["user"]>
   composites: {}
@@ -1138,6 +1177,7 @@ export interface UserFieldRefs {
   readonly username: Prisma.FieldRef<"User", 'String'>
   readonly firstName: Prisma.FieldRef<"User", 'String'>
   readonly lastName: Prisma.FieldRef<"User", 'String'>
+  readonly telegramChatId: Prisma.FieldRef<"User", 'String'>
   readonly createdAt: Prisma.FieldRef<"User", 'DateTime'>
 }
     

@@ -52,6 +52,7 @@ export const AnyNull = runtime.AnyNull
 
 export const ModelName = {
   User: 'User',
+  BotSession: 'BotSession',
   Game: 'Game',
   Participant: 'Participant',
   Exclusion: 'Exclusion',
@@ -80,10 +81,19 @@ export const UserScalarFieldEnum = {
   username: 'username',
   firstName: 'firstName',
   lastName: 'lastName',
+  telegramChatId: 'telegramChatId',
   createdAt: 'createdAt'
 } as const
 
 export type UserScalarFieldEnum = (typeof UserScalarFieldEnum)[keyof typeof UserScalarFieldEnum]
+
+
+export const BotSessionScalarFieldEnum = {
+  key: 'key',
+  value: 'value'
+} as const
+
+export type BotSessionScalarFieldEnum = (typeof BotSessionScalarFieldEnum)[keyof typeof BotSessionScalarFieldEnum]
 
 
 export const GameScalarFieldEnum = {

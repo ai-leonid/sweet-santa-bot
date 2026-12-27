@@ -1,8 +1,8 @@
 'use server'
 
-import { prisma } from '@/lib/prisma';
 import { validateTelegramWebAppData } from '@/lib/telegram-auth';
-import { User } from '@/app/generated/prisma/client';
+import { upsertTelegramUser } from '@/lib/user-service';
+import type { User } from '@/app/generated/prisma/client';
 
 export type AuthResult = {
   success: boolean;
@@ -19,38 +19,12 @@ export async function getCurrentUser(initData: string): Promise<AuthResult> {
     }
 
     const { user: telegramUser } = validatedData;
-    const telegramId = telegramUser.id.toString();
-
-    let user = await prisma.user.findUnique({
-      where: { telegramId },
+    const user = await upsertTelegramUser({
+      telegramId: telegramUser.id.toString(),
+      username: telegramUser.username,
+      firstName: telegramUser.first_name,
+      lastName: telegramUser.last_name,
     });
-
-    if (!user) {
-      user = await prisma.user.create({
-        data: {
-          telegramId,
-          username: telegramUser.username,
-          firstName: telegramUser.first_name,
-          lastName: telegramUser.last_name,
-        },
-      });
-    } else {
-        // Update user info if changed
-        if (
-            user.username !== telegramUser.username || 
-            user.firstName !== telegramUser.first_name || 
-            user.lastName !== telegramUser.last_name
-        ) {
-            user = await prisma.user.update({
-                where: { id: user.id },
-                data: {
-                    username: telegramUser.username,
-                    firstName: telegramUser.first_name,
-                    lastName: telegramUser.last_name,
-                }
-            });
-        }
-    }
 
     return { success: true, user };
   } catch (error) {

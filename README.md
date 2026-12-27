@@ -1,6 +1,6 @@
 # Sweet Santa Bot — Telegram Mini App
 
-Коротко: Telegram Mini App для проведения игры "Тайный Санта". Пользователи создают игры, приглашают друзей по ссылке, создатель настраивает стоп-листы и запускает жеребьевку. После старта каждый видит своего подопечного под спойлером; оффлайн-игроки доступны создателю игры в отдельном интерфейсе. Свой участник может открыть игру по старой ссылке и после старта.
+Коротко: Telegram Mini App для проведения игры "Тайный Санта". Пользователи создают игры, приглашают друзей по ссылке, создатель настраивает стоп-листы и запускает жеребьевку. После старта каждый видит своего подопечного под спойлером; оффлайн-игроки доступны создателю игры в отдельном интерфейсе. Свой участник может открыть игру по старой ссылке и после старта. Тот же игровой цикл доступен командами в личном чате с ботом. Mini App остается основным входом, стоп-листы пока удобнее в приложении.
 
 ## Технологии
 - Next.js (App Router), монолит с Server Actions
@@ -8,6 +8,7 @@
 - UI: shadcn/ui + Tailwind CSS
 - Telegram WebApp SDK (@twa-dev/sdk)
 - Валидация initData Telegram на сервере
+- grammY: webhook и текстовые команды в личном чате
 
 ## Как это работает
 - Создание игры и приглашение по уникальному invite‑коду.
@@ -32,15 +33,20 @@
    # или
    npm install
    ```
-2. Настройка окружения (.env)
+2. Настройка окружения (.env). Шаблон: [`.env.example`](.env.example)
    ```bash
    # строка подключения к PostgreSQL
-   DATABASE_URL="postgresql://postgres:postgres@localhost:5432/sweet_santa?schema=public"
+   DATABASE_URL=postgresql://postgres:postgres@localhost:5432/sweet_santa?schema=public
    # токен(ы) бота для проверки initData (можно через запятую)
-   TELEGRAM_BOT_TOKEN="123456:ABC-DEF..." 
-   TELEGRAM_BOT_TOKENS="123456:ABC-DEF...,654321:XYZ-..."
+   TELEGRAM_BOT_TOKEN=123456:ABC-DEF...
+   TELEGRAM_BOT_TOKENS=123456:ABC-DEF...,654321:XYZ-...
    # режим разработки без Telegram (опционально)
-   ALLOW_DEV_NO_TELEGRAM_AUTH="true"
+   ALLOW_DEV_NO_TELEGRAM_AUTH=true
+   # секрет webhook, нужен только для прод-приема апдейтов
+   TELEGRAM_WEBHOOK_SECRET=replace-me
+   TELEGRAM_WEBHOOK_URL=https://example.com/api/telegram/webhook
+   # необязательные HTTP-прокси для Bot API, через запятую
+   # TELEGRAM_HTTP_PROXY=http://127.0.0.1:8080,http://user:pass@10.0.0.2:3128
    ```
 3. Генерация клиента Prisma и миграции
    ```bash
@@ -59,17 +65,21 @@
 - Продакшн‑старт: `npm run start`
 - Линт: `npm run lint`
 - Тесты: `npm test`
+- Локальный бот через long polling: `npm run bot:poll`
+- Выставить webhook вручную: `npm run bot:webhook`. На проде это делает сам `next start`
 
 ## Docker
 В репозитории есть Dockerfile. Сборка и запуск:
 ```bash
 docker build -t sweet-santa \
-  --build-arg NEXT_PUBLIC_TELEGRAM_BOT_NAME="sweet_santa_bot" \
+  --build-arg NEXT_PUBLIC_TELEGRAM_BOT_NAME=sweet_santa_bot \
   .
 docker run --rm -p 3000:3000 \
   -e DATABASE_URL="postgresql://user:pass@host:5432/db?schema=public" \
-  -e TELEGRAM_BOT_TOKEN="123456:ABC-DEF..." \
-  -e NEXT_PUBLIC_TELEGRAM_BOT_NAME="sweet_santa_bot" \
+  -e TELEGRAM_BOT_TOKEN=123456:ABC-DEF... \
+  -e TELEGRAM_WEBHOOK_SECRET=replace-me \
+  -e TELEGRAM_WEBHOOK_URL=https://example.com/api/telegram/webhook \
+  -e NEXT_PUBLIC_TELEGRAM_BOT_NAME=sweet_santa_bot \
   sweet-santa
 ```
 Контейнер на старте применяет миграции (`prisma migrate deploy`) и запускает сервер на порту 3000. `NEXT_PUBLIC_*` нужно передать на `docker build`, иначе Next.js вшьет дефолт на этапе сборки.
@@ -78,12 +88,17 @@ docker run --rm -p 3000:3000 \
 - Создать/настроить бота в BotFather.
 - Установить Menu Button → Web App, указать URL деплоя.
 - Для инвайтов используется `start_param` в `initDataUnsafe` (deeplink `tg://resolve...startapp=...`).
+- Чат-бот: `POST /api/telegram/webhook` и `setWebhook` с `secret_token`. На проде контейнер ставит webhook сам при старте, если заданы `TELEGRAM_WEBHOOK_URL` и `TELEGRAM_WEBHOOK_SECRET`. Локально webhook не нужен, достаточно `npm run bot:poll`.
+- Если задан `TELEGRAM_HTTP_PROXY`, бот ходит в Bot API через первый рабочий прокси из списка. Пустой или недоступный список оставляет прямое соединение.
+- Команды: `/start`, `/help`, `/games`, `/join`, `/game`, `/gift`, `/new`, `/invite`, `/title`, `/offline`, `/rename`, `/kickoffline`, `/draw`, `/offlinegifts`, `/archive`, `/unarchive`, `/cancel`.
+- Ссылка в чат: `https://t.me/<bot>?start=<inviteCode>`. Старая ссылка Mini App `?startapp=` продолжает работать.
 
 ## Структура проекта
 - `src/app` — маршруты и Server Actions (Next.js App Router)
 - `src/components` — UI‑компоненты (shadcn/ui)
 - `prisma/schema.prisma` — схема БД и миграции
-- `src/lib` — утилиты (авторизация Telegram, Prisma клиент)
+- `src/lib` — утилиты, игровые сервисы и чат-бот
+- `src/app/api/telegram/webhook` — прием апдейтов Telegram
 
 ## Документация для агентов
 

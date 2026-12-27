@@ -9,6 +9,7 @@
  * 🟢 You can import this file directly.
  */
 export type * from './models/User.ts'
+export type * from './models/BotSession.ts'
 export type * from './models/Game.ts'
 export type * from './models/Participant.ts'
 export type * from './models/Exclusion.ts'

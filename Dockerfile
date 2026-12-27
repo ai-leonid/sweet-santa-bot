@@ -15,7 +15,7 @@ COPY --from=deps /app/node_modules ./node_modules
 COPY . .
 
 # prisma generate читает DATABASE_URL из prisma.config.ts, живая БД на сборке не нужна
-ENV DATABASE_URL="postgresql://postgres:postgres@127.0.0.1:5432/sweet_santa"
+ENV DATABASE_URL=postgresql://postgres:postgres@127.0.0.1:5432/sweet_santa
 
 # NEXT_PUBLIC_* вшиваются в клиент на next build
 ARG NEXT_PUBLIC_TELEGRAM_BOT_NAME=sweet_santa_bot
