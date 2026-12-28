@@ -83,7 +83,7 @@ describe('holiday sound prefs', () => {
 
   it('для метели берет отдельный звук ветра и не подменяет им другие сцены', () => {
     assert.equal(sfxForSecretOverlay('blizzard'), 'wind');
-    assert.equal(sfxForSecretOverlay('santa'), null);
+    assert.equal(sfxForSecretOverlay('santa'), 'laugh');
     assert.equal(sfxForSecretOverlay('disco'), 'disco');
     assert.equal(sfxForSecretOverlay(undefined), null);
     assert.equal(holidaySfxSrc('wind'), '/holiday/audio/wind.wav');

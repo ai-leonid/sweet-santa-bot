@@ -30,6 +30,7 @@ export function holidaySfxSrc(kind: HolidaySfx): string {
 export function sfxForSecretOverlay(id: string | undefined): HolidaySfx | null {
   if (id === 'blizzard') return 'wind';
   if (id === 'disco') return 'disco';
+  if (id === 'santa') return 'laugh';
   return null;
 }
 

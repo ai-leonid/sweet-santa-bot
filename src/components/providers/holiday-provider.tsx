@@ -392,8 +392,7 @@ export function HolidayProvider({ children }: { children: ReactNode }) {
 
   const tapSecret = useCallback((target: SecretTapTarget, participantCount?: number) => {
     commitSecrets({ type: 'tap-secret', now: Date.now(), target, participantCount });
-    if (target === 'santa') playHolidaySfx('laugh', soundPrefs, isVisible);
-  }, [commitSecrets, isVisible, soundPrefs]);
+  }, [commitSecrets]);
 
   const noteCreatedTitle = useCallback((title: string) => {
     commitSecrets({ type: 'created-title', now: Date.now(), title });
@@ -433,7 +432,10 @@ export function HolidayProvider({ children }: { children: ReactNode }) {
     const kind = sfxForSecretOverlay(secrets.overlay?.id);
     if (!kind) {
       if (overlaySfxRef.current) {
-        stopHolidaySfxKind(overlaySfxRef.current);
+        // смех длиннее короткой сцены Санты, поэтому даем записи доиграть
+        if (overlaySfxRef.current !== 'laugh') {
+          stopHolidaySfxKind(overlaySfxRef.current);
+        }
         overlaySfxRef.current = null;
       }
       return;
