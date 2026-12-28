@@ -2,25 +2,33 @@ import type { LobbyGame } from '@/lib/game-access';
 
 export const TREE_TOY_SLOT_COUNT = 6;
 export const TOY_BADGE_COUNT = 4;
-export const TOY_COLOR_COUNT = 8;
+export const TOY_COLOR_COUNT = 16;
 export const TOY_COLORS = [
   'var(--holiday-toy-cranberry)',
-  'var(--holiday-toy-gold)',
-  'var(--holiday-toy-fir)',
-  'var(--holiday-toy-sky)',
-  'var(--holiday-toy-violet)',
   'var(--holiday-toy-orange)',
+  'var(--holiday-toy-gold)',
+  'var(--holiday-toy-lime)',
+  'var(--holiday-toy-fir)',
+  'var(--holiday-toy-teal)',
+  'var(--holiday-toy-cyan)',
+  'var(--holiday-toy-sky)',
+  'var(--holiday-toy-indigo)',
+  'var(--holiday-toy-violet)',
+  'var(--holiday-toy-magenta)',
   'var(--holiday-toy-berry)',
   'var(--holiday-toy-silver)',
+  'var(--holiday-toy-copper)',
+  'var(--holiday-toy-navy)',
+  'var(--holiday-toy-wine)',
 ] as const;
 
 const TOY_SLOTS = [
-  { left: 34, top: 40 },
-  { left: 66, top: 40 },
-  { left: 24, top: 58 },
-  { left: 76, top: 58 },
-  { left: 38, top: 74 },
-  { left: 62, top: 74 },
+  { left: 32, top: 43 },
+  { left: 67, top: 42 },
+  { left: 19, top: 62 },
+  { left: 78, top: 63 },
+  { left: 30, top: 78 },
+  { left: 69, top: 79 },
 ] as const;
 
 const TOY_STACK_SHIFT_X = 6;
@@ -61,11 +69,13 @@ export function findNewParticipantIds(
 }
 
 function participantHash(participantId: string): number {
-  let hash = 0;
+  // fnv-1a: соседние cuid меньше слипаются, чем на hash * 31
+  let hash = 2166136261;
   for (let index = 0; index < participantId.length; index += 1) {
-    hash = (hash * 31 + participantId.charCodeAt(index)) >>> 0;
+    hash ^= participantId.charCodeAt(index);
+    hash = Math.imul(hash, 16777619);
   }
-  return hash;
+  return hash >>> 0;
 }
 
 export function toyBadgeIndex(participantId: string): number {
@@ -74,4 +84,24 @@ export function toyBadgeIndex(participantId: string): number {
 
 export function toyColorIndex(participantId: string): number {
   return participantHash(participantId) % TOY_COLOR_COUNT;
+}
+
+export function assignToyColorIndexes(participantIds: string[]): number[] {
+  const used = new Set<number>();
+  return participantIds.map((participantId) => {
+    const preferred = toyColorIndex(participantId);
+    if (used.size >= TOY_COLOR_COUNT) {
+      return preferred;
+    }
+    let color = preferred;
+    for (let step = 0; step < TOY_COLOR_COUNT; step += 1) {
+      const candidate = (preferred + step) % TOY_COLOR_COUNT;
+      if (!used.has(candidate)) {
+        color = candidate;
+        break;
+      }
+    }
+    used.add(color);
+    return color;
+  });
 }

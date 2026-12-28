@@ -27,7 +27,7 @@ import { HolidayDecor } from '@/components/holiday/holiday-decor';
 import { gameStatusLabel } from '@/lib/holiday/game-style';
 import { inviteShareText } from '@/lib/holiday/copy';
 import { useHoliday, useSecretsPage } from '@/components/providers/holiday-provider';
-import { TOY_COLORS, findNewParticipantIds, toyColorIndex } from '@/lib/holiday/tree';
+import { TOY_COLORS, assignToyColorIndexes, findNewParticipantIds } from '@/lib/holiday/tree';
 import {
   DRAW_CONFIRM_TEXT,
   createDrawSceneState,
@@ -302,6 +302,7 @@ export default function GameLobbyPage() {
   const rosterLocked = drawState.lockActions;
   const showRefreshOnly = drawState.phase === 'refresh-only';
   const myParticipant = game.participants.find((participant) => participant.userId === telegramUser?.id);
+  const toyColorIndexes = assignToyColorIndexes(game.participants.map((participant) => participant.id));
 
   return (
     <div className="relative z-10 container max-w-md mx-auto px-4 pb-20 pt-10 space-y-4">
@@ -430,10 +431,11 @@ export default function GameLobbyPage() {
         </div>
 
         <div className="space-y-2">
-          {game.participants.map((participant) => {
+          {game.participants.map((participant, index) => {
             const isOrganizer = participant.userId === game.creatorId;
             const isSelected = selectedParticipantId === participant.id;
             const isNew = newParticipantIds.includes(participant.id);
+            const toyColor = toyColorIndexes[index] ?? 0;
             return (
               <Card
                 key={participant.id}
@@ -459,7 +461,7 @@ export default function GameLobbyPage() {
                         <span
                           className="absolute -right-0.5 -bottom-0.5 h-2.5 w-2.5 rounded-full border border-card"
                           style={{
-                            background: TOY_COLORS[toyColorIndex(participant.id)],
+                            background: TOY_COLORS[toyColor],
                           }}
                           aria-hidden="true"
                         />
