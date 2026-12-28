@@ -1,11 +1,19 @@
-import { Bot, session } from 'grammy';
+import { Bot, session, type ApiClientOptions } from 'grammy';
 import { upsertTelegramUser } from '@/lib/user-service';
 import type { BotContext } from '@/lib/bot/context';
 import { BOT_COMMANDS } from '@/lib/bot/commands';
 import { registerBotHandlers } from '@/lib/bot/handlers';
 import { emptyBotSession, prismaSessionStorage } from '@/lib/bot/session';
-import { createTelegramApiFetch } from '@/lib/bot/telegram-proxy';
+import { createTelegramApiFetch, type TelegramApiFetch } from '@/lib/bot/telegram-proxy';
 import { getTelegramBotToken } from '@/lib/bot/token';
+
+type GrammyFetch = NonNullable<ApiClientOptions['fetch']>;
+
+function asGrammyFetch(telegramFetch: TelegramApiFetch): GrammyFetch {
+  // grammY в Node типизирует fetch как node-fetch со статическими полями
+  // нам нужна только вызываемая функция, runtime их не читает
+  return telegramFetch as unknown as GrammyFetch;
+}
 
 const globalForBot = globalThis as unknown as {
   sweetSantaBot?: Bot<BotContext>;
@@ -20,7 +28,7 @@ function createBot(): Bot<BotContext> {
 
   const bot = new Bot<BotContext>(token, {
     client: {
-      fetch: createTelegramApiFetch(),
+      fetch: asGrammyFetch(createTelegramApiFetch()),
     },
   });
 

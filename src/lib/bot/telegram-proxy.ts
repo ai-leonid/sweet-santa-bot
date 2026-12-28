@@ -6,6 +6,11 @@ export type TelegramProxyRoute =
   | { kind: 'direct' }
   | { kind: 'proxy'; url: string };
 
+export type TelegramApiFetch = (
+  input: RequestInfo | URL,
+  init?: RequestInit,
+) => Promise<Response>;
+
 export type TelegramApiFetchDeps = {
   getProxyUrls: () => string[];
   probe: (proxyUrl: string) => Promise<boolean>;
@@ -68,7 +73,7 @@ export async function pickTelegramRoute(
 
 export function createTelegramApiFetch(
   overrides: Partial<TelegramApiFetchDeps> = {},
-): typeof fetch {
+): TelegramApiFetch {
   const deps: TelegramApiFetchDeps = {
     getProxyUrls: () => parseTelegramHttpProxies(process.env.TELEGRAM_HTTP_PROXY),
     probe: probeTelegramProxy,
@@ -78,7 +83,7 @@ export function createTelegramApiFetch(
 
   let cachedRoute: TelegramProxyRoute | null = null;
 
-  const telegramFetch: typeof fetch = async (input, init) => {
+  const telegramFetch: TelegramApiFetch = async (input, init) => {
     throwIfAborted(init);
 
     const skipped = new Set<string>();
