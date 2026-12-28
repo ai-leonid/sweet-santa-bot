@@ -172,7 +172,7 @@ export type ParticipantGroupByOutputType = {
   _max: ParticipantMaxAggregateOutputType | null
 }
 
-type GetParticipantGroupByPayload<T extends ParticipantGroupByArgs> = Prisma.PrismaPromise<
+export type GetParticipantGroupByPayload<T extends ParticipantGroupByArgs> = Prisma.PrismaPromise<
   Array<
     Prisma.PickEnumerable<ParticipantGroupByOutputType, T['by']> &
       {
@@ -1783,6 +1783,11 @@ export type ParticipantFindManyArgs<ExtArgs extends runtime.Types.Extensions.Int
    * Skip the first `n` Participants.
    */
   skip?: number
+  /**
+   * {@link https://www.prisma.io/docs/concepts/components/prisma-client/distinct Distinct Docs}
+   * 
+   * Filter by unique combinations of Participants.
+   */
   distinct?: Prisma.ParticipantScalarFieldEnum | Prisma.ParticipantScalarFieldEnum[]
 }
 

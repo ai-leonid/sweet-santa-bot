@@ -195,7 +195,7 @@ export type HolidayProgressGroupByOutputType = {
   _max: HolidayProgressMaxAggregateOutputType | null
 }
 
-type GetHolidayProgressGroupByPayload<T extends HolidayProgressGroupByArgs> = Prisma.PrismaPromise<
+export type GetHolidayProgressGroupByPayload<T extends HolidayProgressGroupByArgs> = Prisma.PrismaPromise<
   Array<
     Prisma.PickEnumerable<HolidayProgressGroupByOutputType, T['by']> &
       {
@@ -1226,6 +1226,11 @@ export type HolidayProgressFindManyArgs<ExtArgs extends runtime.Types.Extensions
    * Skip the first `n` HolidayProgresses.
    */
   skip?: number
+  /**
+   * {@link https://www.prisma.io/docs/concepts/components/prisma-client/distinct Distinct Docs}
+   * 
+   * Filter by unique combinations of HolidayProgresses.
+   */
   distinct?: Prisma.HolidayProgressScalarFieldEnum | Prisma.HolidayProgressScalarFieldEnum[]
 }
 

@@ -137,7 +137,7 @@ export type BotSessionGroupByOutputType = {
   _max: BotSessionMaxAggregateOutputType | null
 }
 
-type GetBotSessionGroupByPayload<T extends BotSessionGroupByArgs> = Prisma.PrismaPromise<
+export type GetBotSessionGroupByPayload<T extends BotSessionGroupByArgs> = Prisma.PrismaPromise<
   Array<
     Prisma.PickEnumerable<BotSessionGroupByOutputType, T['by']> &
       {
@@ -870,6 +870,11 @@ export type BotSessionFindManyArgs<ExtArgs extends runtime.Types.Extensions.Inte
    * Skip the first `n` BotSessions.
    */
   skip?: number
+  /**
+   * {@link https://www.prisma.io/docs/concepts/components/prisma-client/distinct Distinct Docs}
+   * 
+   * Filter by unique combinations of BotSessions.
+   */
   distinct?: Prisma.BotSessionScalarFieldEnum | Prisma.BotSessionScalarFieldEnum[]
 }
 

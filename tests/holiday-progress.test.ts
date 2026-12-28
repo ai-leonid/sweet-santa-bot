@@ -11,6 +11,7 @@ import {
   markCelebration,
   mergeHolidayProgress,
   type HolidayStorage,
+  type SecretId,
 } from '../src/lib/holiday/progress';
 
 function memoryStorage(initial: Record<string, string> = {}): HolidayStorage & { data: Record<string, string> } {
@@ -131,13 +132,13 @@ describe('holiday progress merge', () => {
   it('объединяет найденные ID как множество и берет максимум мандаринов', () => {
     const local = {
       ...emptyProgress(),
-      found: ['santa', 'cookie'] as const,
+      found: ['santa', 'cookie'] as SecretId[],
       mandarins: 4,
       lastCelebrationDate: '2027-01-01',
     };
     const remote = {
       ...emptyProgress(),
-      found: ['cookie', 'deer'] as const,
+      found: ['cookie', 'deer'] as SecretId[],
       mandarins: 7,
       lastCelebrationDate: null,
     };
@@ -149,7 +150,7 @@ describe('holiday progress merge', () => {
   });
 
   it('повторная отправка того же прогресса не суммирует мандарины', () => {
-    const once = { ...emptyProgress(), found: ['mandarin'], mandarins: 3 };
+    const once = { ...emptyProgress(), found: ['mandarin'] as SecretId[], mandarins: 3 };
     const merged = mergeHolidayProgress(once, once);
     assert.equal(merged.mandarins, 3);
     assert.deepEqual(merged.found, ['mandarin']);

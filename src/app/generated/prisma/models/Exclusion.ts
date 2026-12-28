@@ -151,7 +151,7 @@ export type ExclusionGroupByOutputType = {
   _max: ExclusionMaxAggregateOutputType | null
 }
 
-type GetExclusionGroupByPayload<T extends ExclusionGroupByArgs> = Prisma.PrismaPromise<
+export type GetExclusionGroupByPayload<T extends ExclusionGroupByArgs> = Prisma.PrismaPromise<
   Array<
     Prisma.PickEnumerable<ExclusionGroupByOutputType, T['by']> &
       {
@@ -1321,6 +1321,11 @@ export type ExclusionFindManyArgs<ExtArgs extends runtime.Types.Extensions.Inter
    * Skip the first `n` Exclusions.
    */
   skip?: number
+  /**
+   * {@link https://www.prisma.io/docs/concepts/components/prisma-client/distinct Distinct Docs}
+   * 
+   * Filter by unique combinations of Exclusions.
+   */
   distinct?: Prisma.ExclusionScalarFieldEnum | Prisma.ExclusionScalarFieldEnum[]
 }
 

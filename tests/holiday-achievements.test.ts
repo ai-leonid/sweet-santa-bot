@@ -8,7 +8,7 @@ import {
   listAchievementStates,
   listSecretCards,
 } from '../src/lib/holiday/achievements';
-import { emptyProgress, recordFind } from '../src/lib/holiday/progress';
+import { emptyProgress, recordFind, type SecretId } from '../src/lib/holiday/progress';
 
 describe('holiday achievements', () => {
   it('открывает витрину только после первой находки', () => {
@@ -32,7 +32,7 @@ describe('holiday achievements', () => {
     assert.equal(foundSecretCount(one), 1);
     assert.equal(santa?.found, true);
     assert.equal(santa?.title, SECRET_CATALOG.santa);
-    assert.equal(santa?.reveal.includes('шапк'), true);
+    assert.equal(santa?.reveal?.includes('шапк'), true);
     assert.equal(blizzard?.found, false);
     assert.equal(blizzard?.title.includes('снежинк'), true);
     assert.equal(blizzard?.reveal, null);
@@ -58,21 +58,21 @@ describe('holiday achievements', () => {
   });
 
   it('открывает мандаринового магната на 10 и главного волшебника на 10 секретах', () => {
-    const almost = { ...emptyProgress(), mandarins: 9, found: ['santa'] as const };
+    const almost = { ...emptyProgress(), mandarins: 9, found: ['santa'] as SecretId[] };
     assert.equal(listAchievementStates(almost).find((item) => item.id === 'mandarin-magnate')?.unlocked, false);
 
-    const magnate = { ...emptyProgress(), mandarins: 10, found: ['mandarin'] };
+    const magnate = { ...emptyProgress(), mandarins: 10, found: ['mandarin'] as SecretId[] };
     assert.equal(listAchievementStates(magnate).find((item) => item.id === 'mandarin-magnate')?.unlocked, true);
 
     const nineSecrets = {
       ...emptyProgress(),
-      found: ['santa', 'blizzard', 'sleigh', 'mandarin', 'disco', 'cookie', 'title', 'golden-flake', 'deer'],
+      found: ['santa', 'blizzard', 'sleigh', 'mandarin', 'disco', 'cookie', 'title', 'golden-flake', 'deer'] as SecretId[],
     };
     assert.equal(listAchievementStates(nineSecrets).find((item) => item.id === 'chief-wizard')?.unlocked, false);
 
     const tenSecrets = {
       ...emptyProgress(),
-      found: ['santa', 'blizzard', 'sleigh', 'mandarin', 'disco', 'cookie', 'title', 'golden-flake', 'deer', 'postcard'],
+      found: ['santa', 'blizzard', 'sleigh', 'mandarin', 'disco', 'cookie', 'title', 'golden-flake', 'deer', 'postcard'] as SecretId[],
     };
     assert.equal(foundSecretCount(tenSecrets), 10);
     assert.equal(listAchievementStates(tenSecrets).find((item) => item.id === 'chief-wizard')?.unlocked, true);
