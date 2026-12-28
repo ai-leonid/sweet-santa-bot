@@ -8,8 +8,6 @@ import {
   type GetResultResponse,
 } from '@/lib/draw-service';
 
-export type { DrawResult, GetResultResponse };
-
 async function requireUser(initData: string) {
   const auth = await getCurrentUser(initData);
   if (!auth.success || !auth.user) return null;

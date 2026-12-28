@@ -18,14 +18,6 @@ import {
   type SetGameArchivedResult,
 } from '@/lib/game-service';
 
-export type {
-  CreateGameResult,
-  GetGameDetailsResult,
-  GetGamesResult,
-  JoinGameResult,
-  SetGameArchivedResult,
-};
-
 async function requireUser(initData: string) {
   const auth = await getCurrentUser(initData);
   if (!auth.success || !auth.user) return null;

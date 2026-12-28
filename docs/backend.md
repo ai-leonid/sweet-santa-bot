@@ -2,6 +2,7 @@
 
 - Applies to: `src/app/actions/*`, `src/lib/*`, `prisma/schema.prisma`.
 - Server Actions живут в `src/app/actions/` с `'use server'`. Один файл - одна область: `auth`, `game`, `exclusion`, `draw`.
+- Из `'use server'` файла наружу отдавать только async functions. Типы не реэкспортировать через `export type { ... }`: Next 16.1 регистрирует такой экспорт как action, и в рантайме будет `ReferenceError`. Типы для клиента брать из `src/lib/*`.
 - Клиент передает `initData` первым аргументом. На сервере всегда вызывать `getCurrentUser(initData)` и проверять права. UI-проверки недостаточно.
 - Игровые операции вынесены в `src/lib/game-service.ts` и `src/lib/draw-service.ts`. Они принимают `userId` / пользователя, а не `initData`. Actions Mini App и команды бота вызывают один и тот же сервис.
 - Возвращать `{ success, error?, ...data }`, не бросать пользователю сырые исключения.

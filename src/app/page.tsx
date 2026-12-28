@@ -2,7 +2,7 @@
 
 import { useEffect, useState, useRef } from 'react';
 import { useTelegram } from '@/components/providers/telegram-provider';
-import { getUserGames, createGame, joinGame, GetGamesResult } from '@/app/actions/game';
+import { getUserGames, createGame, joinGame } from '@/app/actions/game';
 import { splitGamesByArchive } from '@/lib/game-access';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger, DialogFooter } from '@/components/ui/dialog';
@@ -26,9 +26,11 @@ import {
 import { nextTitleSuggestion } from '@/lib/holiday/game-style';
 import { useHoliday, useSecretsPage } from '@/components/providers/holiday-provider';
 
+type HomeGames = NonNullable<Awaited<ReturnType<typeof getUserGames>>['games']>;
+
 export default function Home() {
   const { user, webApp, isLoading: isAuthLoading, startParam, error } = useTelegram();
-  const [games, setGames] = useState<GetGamesResult['games']>([]);
+  const [games, setGames] = useState<HomeGames>([]);
   const [isLoadingGames, setIsLoadingGames] = useState(false);
   const [gamesLoadFailed, setGamesLoadFailed] = useState(false);
   const [isCreating, setIsCreating] = useState(false);
@@ -251,7 +253,7 @@ function HomeGameLists({
   games,
   createdGameId,
 }: {
-  games: NonNullable<GetGamesResult['games']>;
+  games: HomeGames;
   createdGameId: string | null;
 }) {
   const { active, archived } = splitGamesByArchive(games);
