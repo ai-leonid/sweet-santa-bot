@@ -446,8 +446,9 @@ export default function GameLobbyPage() {
                 )}
               >
                 <div className="flex flex-col gap-3 p-3">
-                  <div className="flex flex-wrap items-center justify-between gap-3">
-                    <div className="flex min-w-0 flex-1 items-center gap-3">
+                  <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
+                    {/* min-width не дает трем кнопкам оффлайн сжать дату поверх карандаша */}
+                    <div className="flex min-w-[11.5rem] flex-1 items-center gap-3">
                       <div className="relative shrink-0 pt-2">
                         <span
                           className="absolute left-1/2 top-0 h-2.5 w-6 -translate-x-1/2 rounded-t-full bg-holiday-cranberry"
@@ -467,9 +468,9 @@ export default function GameLobbyPage() {
                         />
                       </div>
                       <div className="min-w-0 flex-1">
-                        <div className="flex items-start justify-between gap-2">
-                          <p className="font-medium break-words">{participant.name}</p>
-                          <time className="shrink-0 pt-0.5 text-xs text-muted-foreground" dateTime={parseJoinedAt(participant.joinedAt)?.toISOString()}>
+                        <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
+                          <p className="min-w-0 flex-1 font-medium break-words">{participant.name}</p>
+                          <time className="ml-auto shrink-0 text-xs text-muted-foreground" dateTime={parseJoinedAt(participant.joinedAt)?.toISOString()}>
                             {formatJoinedAt(participant.joinedAt)}
                           </time>
                         </div>
