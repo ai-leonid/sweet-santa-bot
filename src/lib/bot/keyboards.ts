@@ -1,6 +1,12 @@
 import { InlineKeyboard } from 'grammy';
 import { buildChatInviteLink, readBotPublicNames } from '@/lib/bot/invite-link';
 import { LOBBY_ACTION_LABELS, type LobbyAction } from '@/lib/bot/lobby-actions';
+import {
+  NAV_BACK_DATA,
+  NAV_BACK_LABEL,
+  NAV_HOME_DATA,
+  NAV_HOME_LABEL,
+} from '@/lib/bot/nav';
 
 function addOpenAppButton(keyboard: InlineKeyboard): InlineKeyboard {
   const appUrl = process.env.APP_URL?.trim() || process.env.NEXT_PUBLIC_APP_URL?.trim();
@@ -15,8 +21,21 @@ function addOpenAppButton(keyboard: InlineKeyboard): InlineKeyboard {
   return keyboard;
 }
 
+export function withNav(keyboard: InlineKeyboard): InlineKeyboard {
+  keyboard.row().text(NAV_BACK_LABEL, NAV_BACK_DATA).text(NAV_HOME_LABEL, NAV_HOME_DATA);
+  return keyboard;
+}
+
+export function navKeyboard(): InlineKeyboard {
+  return withNav(new InlineKeyboard());
+}
+
 export function openAppKeyboard(): InlineKeyboard {
   return addOpenAppButton(new InlineKeyboard());
+}
+
+export function helpKeyboard(): InlineKeyboard {
+  return withNav(openAppKeyboard());
 }
 
 export function homeKeyboard(): InlineKeyboard {
@@ -31,10 +50,12 @@ export function homeKeyboard(): InlineKeyboard {
 }
 
 export function emptyGamesKeyboard(): InlineKeyboard {
-  return new InlineKeyboard()
-    .text('Создать игру', 'home:new')
-    .row()
-    .text('Войти по коду', 'home:join');
+  return withNav(
+    new InlineKeyboard()
+      .text('Создать игру', 'home:new')
+      .row()
+      .text('Войти по коду', 'home:join'),
+  );
 }
 
 export function lobbyActionsKeyboard(actions: LobbyAction[]): InlineKeyboard {
@@ -42,19 +63,19 @@ export function lobbyActionsKeyboard(actions: LobbyAction[]): InlineKeyboard {
   for (const action of actions) {
     keyboard.text(LOBBY_ACTION_LABELS[action], `act:${action}`).row();
   }
-  // из лобби всегда можно вернуться к списку, даже если игровых кнопок нет
-  keyboard.text('Мои игры', 'home:games');
-  return keyboard;
+  return withNav(keyboard);
 }
 
 export function yesNoKeyboard(action: string): InlineKeyboard {
-  return new InlineKeyboard()
-    .text('Да', `cfm:${action}:1`)
-    .text('Нет', `cfm:${action}:0`);
+  return withNav(
+    new InlineKeyboard()
+      .text('Да', `cfm:${action}:1`)
+      .text('Нет', `cfm:${action}:0`),
+  );
 }
 
 export function hideGiftKeyboard(): InlineKeyboard {
-  return new InlineKeyboard().text('Спрятать', 'hidegift');
+  return withNav(new InlineKeyboard().text('Спрятать', 'hidegift'));
 }
 
 export function gamePickKeyboard(count: number): InlineKeyboard {
@@ -63,7 +84,7 @@ export function gamePickKeyboard(count: number): InlineKeyboard {
     keyboard.text(String(index), `pickg:${index}`);
     if (index % 5 === 0) keyboard.row();
   }
-  return keyboard;
+  return withNav(keyboard);
 }
 
 export function participantPickKeyboard(
@@ -75,7 +96,7 @@ export function participantPickKeyboard(
     keyboard.text(String(index), `${prefix}:${index}`);
     if (index % 5 === 0) keyboard.row();
   }
-  return keyboard;
+  return withNav(keyboard);
 }
 
 export function stopMenuKeyboard(hasItems: boolean): InlineKeyboard {
@@ -83,7 +104,7 @@ export function stopMenuKeyboard(hasItems: boolean): InlineKeyboard {
   if (hasItems) keyboard.text('Удалить', 'stm:del').row();
   keyboard.text('К списку', 'stm:who').row();
   keyboard.text('В лобби', 'stm:lobby');
-  return keyboard;
+  return withNav(keyboard);
 }
 
 export function inviteLinksKeyboard(inviteCode: string): InlineKeyboard {
@@ -91,7 +112,9 @@ export function inviteLinksKeyboard(inviteCode: string): InlineKeyboard {
   const miniApp = shortName
     ? `https://t.me/${botName}/${shortName}?startapp=${inviteCode}`
     : `https://t.me/${botName}?startapp=${inviteCode}`;
-  return new InlineKeyboard()
-    .url('Mini App', miniApp)
-    .url('Чат с ботом', buildChatInviteLink({ botName, inviteCode }));
+  return withNav(
+    new InlineKeyboard()
+      .url('Mini App', miniApp)
+      .url('Чат с ботом', buildChatInviteLink({ botName, inviteCode })),
+  );
 }

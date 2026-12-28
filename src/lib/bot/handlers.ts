@@ -37,15 +37,17 @@ import { spoilerHtml } from '@/lib/bot/html';
 import {
   emptyGamesKeyboard,
   gamePickKeyboard,
+  helpKeyboard,
   hideGiftKeyboard,
   homeKeyboard,
   inviteLinksKeyboard,
   lobbyActionsKeyboard,
-  openAppKeyboard,
+  navKeyboard,
   participantPickKeyboard,
   stopMenuKeyboard,
   yesNoKeyboard,
 } from '@/lib/bot/keyboards';
+import { parentNavScreen, type BotNavScreen } from '@/lib/bot/nav';
 import { lobbyActions } from '@/lib/bot/lobby-actions';
 import { availableStopTargets, canOpenStopLists } from '@/lib/bot/stop-lists';
 import { participantCaption } from '@/lib/participant-display';
@@ -59,7 +61,22 @@ function clearPending(ctx: BotContext) {
   ctx.session.pending = undefined;
 }
 
+function setNav(ctx: BotContext, screen: BotNavScreen, whoId?: string) {
+  ctx.session.navScreen = screen;
+  if (whoId) ctx.session.navWhoId = whoId;
+}
+
+async function replyNav(ctx: BotContext, text: string, screen: BotNavScreen, whoId?: string) {
+  setNav(ctx, screen, whoId);
+  await ctx.reply(text, { reply_markup: navKeyboard() });
+}
+
+async function replyHere(ctx: BotContext, text: string) {
+  await ctx.reply(text, { reply_markup: navKeyboard() });
+}
+
 async function replyNeedGame(ctx: BotContext) {
+  setNav(ctx, 'home');
   await ctx.reply('Сначала выберите игру.', { reply_markup: homeKeyboard() });
 }
 
@@ -73,6 +90,7 @@ async function replyGames(ctx: BotContext) {
     archivedAt: game.archivedAt,
     participantCount: game._count.participants,
   })));
+  setNav(ctx, 'games');
   if (games.length === 0) {
     await ctx.reply(text, { reply_markup: emptyGamesKeyboard() });
     return;
@@ -82,15 +100,16 @@ async function replyGames(ctx: BotContext) {
 
 async function startCreate(ctx: BotContext) {
   ctx.session.pending = { type: 'create_title' };
-  await ctx.reply('Как назвать игру?');
+  await replyNav(ctx, 'Как назвать игру?', 'create');
 }
 
 async function startJoin(ctx: BotContext) {
   ctx.session.pending = { type: 'join_code' };
-  await ctx.reply('Пришлите код приглашения.');
+  await replyNav(ctx, 'Пришлите код приглашения.', 'join');
 }
 
 async function replyHome(ctx: BotContext, text: string) {
+  setNav(ctx, 'home');
   await ctx.reply(text, { reply_markup: homeKeyboard() });
 }
 
@@ -116,16 +135,18 @@ async function resolveGameId(ctx: BotContext, requestedIndex?: number): Promise<
   });
 
   if (resolved.kind === 'empty') {
+    setNav(ctx, 'games');
     await ctx.reply('Игр пока нет. Создайте игру или войдите по коду.', {
       reply_markup: emptyGamesKeyboard(),
     });
     return null;
   }
   if (resolved.kind === 'bad-index') {
-    await ctx.reply('Такого номера нет. Откройте список: /games');
+    await replyNav(ctx, 'Такого номера нет. Откройте список игр.', 'games');
     return null;
   }
   if (resolved.kind === 'need-select') {
+    setNav(ctx, 'games');
     await ctx.reply(
       `${formatGamesList(games.map((game) => ({
         id: game.id,
@@ -160,6 +181,7 @@ async function showLobby(ctx: BotContext, gameId: string) {
     isCreator: Boolean(details.isCreator),
     status: details.game.status,
   });
+  setNav(ctx, 'lobby');
   await ctx.reply(formatLobbyText({
     title: details.game.title,
     status: details.game.status,
@@ -177,7 +199,7 @@ async function sendInvite(ctx: BotContext) {
   const details = await loadLobby(ctx, gameId);
   if (!details?.game) return;
   if (!details.isCreator || !details.game.inviteCode) {
-    await ctx.reply('Код приглашения видит только создатель до жеребьевки.');
+    await replyHere(ctx, 'Код приглашения видит только создатель до жеребьевки.');
     return;
   }
   const names = readBotPublicNames();
@@ -190,6 +212,7 @@ async function sendInvite(ctx: BotContext) {
     botName: names.botName,
     inviteCode: details.game.inviteCode,
   });
+  setNav(ctx, 'invite');
   await ctx.reply(
     [
       `Код: ${details.game.inviteCode}`,
@@ -205,13 +228,14 @@ async function startOfflineName(ctx: BotContext) {
   const gameId = await resolveGameId(ctx);
   if (!gameId) return;
   ctx.session.pending = { type: 'offline_name' };
-  await ctx.reply('Имя оффлайн-игрока:');
+  await replyNav(ctx, 'Имя оффлайн-игрока:', 'offline_name');
 }
 
 async function startDrawConfirm(ctx: BotContext) {
   const gameId = await resolveGameId(ctx);
   if (!gameId) return;
   ctx.session.pending = { type: 'confirm_draw' };
+  setNav(ctx, 'draw_confirm');
   await ctx.reply(DRAW_CONFIRM_TEXT, { reply_markup: yesNoKeyboard('draw') });
 }
 
@@ -221,10 +245,11 @@ async function startGiftConfirm(ctx: BotContext) {
   const details = await loadLobby(ctx, gameId);
   if (!details?.game) return;
   if (details.game.status !== 'COMPLETED') {
-    await ctx.reply('Сначала нужно провести жеребьевку.');
+    await replyHere(ctx, 'Сначала нужно провести жеребьевку.');
     return;
   }
   ctx.session.pending = { type: 'confirm_gift' };
+  setNav(ctx, 'gift_confirm');
   await ctx.reply(GIFT_OWN_CONFIRM, { reply_markup: yesNoKeyboard('gift') });
 }
 
@@ -261,11 +286,12 @@ async function startStopLists(ctx: BotContext) {
     isCreator: Boolean(details.isCreator),
     status: details.game.status,
   })) {
-    await ctx.reply('Стоп-листы меняет создатель и только до жеребьевки.');
+    await replyHere(ctx, 'Стоп-листы меняет создатель и только до жеребьевки.');
     return;
   }
   ctx.session.listedParticipantIds = details.game.participants.map((item) => item.id);
   ctx.session.pending = { type: 'stop_who' };
+  setNav(ctx, 'stop_who');
   await ctx.reply(formatStopWhoText(details.game.participants), {
     reply_markup: participantPickKeyboard('stw', details.game.participants.length),
   });
@@ -284,7 +310,7 @@ async function showStopMenu(ctx: BotContext, whoId: string) {
     status: details.game.status,
   })) {
     clearPending(ctx);
-    await ctx.reply('Стоп-листы меняет создатель и только до жеребьевки.');
+    await replyHere(ctx, 'Стоп-листы меняет создатель и только до жеребьевки.');
     return;
   }
   const who = details.game.participants.find((item) => item.id === whoId);
@@ -299,6 +325,7 @@ async function showStopMenu(ctx: BotContext, whoId: string) {
   }
   ctx.session.listedExclusionIds = result.exclusions.map((item) => item.id);
   ctx.session.pending = { type: 'stop_menu', whoId };
+  setNav(ctx, 'stop_menu', whoId);
   await ctx.reply(formatStopListText({
     whoName: who.name,
     items: result.exclusions.map((item) => ({ name: item.whom.name })),
@@ -353,6 +380,7 @@ async function startStopAdd(ctx: BotContext, whoId: string) {
   }
   ctx.session.listedParticipantIds = targets.map((item) => item.id);
   ctx.session.pending = { type: 'stop_add', whoId };
+  setNav(ctx, 'stop_add', whoId);
   const lines = targets.map(
     (item, index) => `${index + 1}. ${participantCaption(item.name, item.handle)}`,
   );
@@ -394,6 +422,7 @@ async function pickStopWhom(ctx: BotContext, index: number | null) {
     whoId: pending.whoId,
     whomId,
   };
+  setNav(ctx, 'stop_mutual', pending.whoId);
   await ctx.reply(STOP_MUTUAL_PROMPT, { reply_markup: yesNoKeyboard('mutual') });
 }
 
@@ -415,6 +444,7 @@ async function startStopRemove(ctx: BotContext, whoId: string) {
   }
   ctx.session.listedExclusionIds = result.exclusions.map((item) => item.id);
   ctx.session.pending = { type: 'stop_remove', whoId };
+  setNav(ctx, 'stop_remove', whoId);
   const lines = result.exclusions.map(
     (item, index) => `${index + 1}. ${item.whom.name}`,
   );
@@ -466,6 +496,7 @@ async function sendGift(ctx: BotContext, participantId: string, heading: string)
     return;
   }
 
+  setNav(ctx, 'gift_shown');
   await ctx.reply(`${heading}\n${spoilerHtml(result.receiver.name)}`, {
     parse_mode: 'HTML',
     protect_content: true,
@@ -526,7 +557,7 @@ async function handlePendingText(ctx: BotContext, text: string): Promise<boolean
       return true;
     }
     ctx.session.pending = { type: 'rename_name', participantId };
-    await ctx.reply('Новое имя:');
+    await replyNav(ctx, 'Новое имя:', 'rename_name');
     return true;
   }
   if (pending.type === 'rename_name') {
@@ -559,6 +590,7 @@ async function handlePendingText(ctx: BotContext, text: string): Promise<boolean
       return true;
     }
     ctx.session.pending = { type: 'confirm_kick', participantId };
+    setNav(ctx, 'kick_confirm');
     await ctx.reply('Удалить этого оффлайн-игрока?', { reply_markup: yesNoKeyboard('kick') });
     return true;
   }
@@ -582,6 +614,174 @@ async function handlePendingText(ctx: BotContext, text: string): Promise<boolean
   return false;
 }
 
+async function showRenamePick(ctx: BotContext) {
+  const gameId = await resolveGameId(ctx);
+  if (!gameId) return;
+  const details = await loadLobby(ctx, gameId);
+  if (!details?.game) return;
+  if (!details.isCreator || details.game.status !== 'DRAFT') {
+    await showLobby(ctx, gameId);
+    return;
+  }
+  ctx.session.pending = { type: 'rename_pick' };
+  setNav(ctx, 'rename_pick');
+  const lines = details.game.participants.map(
+    (item, index) => `${index + 1}. ${participantCaption(item.name, item.handle)}`,
+  );
+  await ctx.reply(`Кого переименовать?\n${lines.join('\n')}`, {
+    reply_markup: participantPickKeyboard('ren', details.game.participants.length),
+  });
+}
+
+async function showKickPick(ctx: BotContext) {
+  const gameId = await resolveGameId(ctx);
+  if (!gameId) return;
+  const details = await loadLobby(ctx, gameId);
+  if (!details?.game) return;
+  const offline = details.game.participants.filter((item) => item.isOffline);
+  if (!details.isCreator || details.game.status !== 'DRAFT' || offline.length === 0) {
+    await showLobby(ctx, gameId);
+    return;
+  }
+  ctx.session.listedParticipantIds = offline.map((item) => item.id);
+  ctx.session.pending = { type: 'kick_pick' };
+  setNav(ctx, 'kick_pick');
+  const lines = offline.map((item, index) => `${index + 1}. ${item.name}`);
+  await ctx.reply(`Кого удалить?\n${lines.join('\n')}`, {
+    reply_markup: participantPickKeyboard('kick', offline.length),
+  });
+}
+
+async function showOfflineGifts(ctx: BotContext) {
+  const gameId = await resolveGameId(ctx);
+  if (!gameId) return;
+  const details = await loadLobby(ctx, gameId);
+  if (!details?.game) return;
+  const offline = details.game.participants.filter((item) => item.isOffline);
+  if (!details.isCreator || details.game.status !== 'COMPLETED' || offline.length === 0) {
+    await showLobby(ctx, gameId);
+    return;
+  }
+  ctx.session.listedParticipantIds = offline.map((item) => item.id);
+  setNav(ctx, 'offline_gifts');
+  const lines = offline.map((item, index) => `${index + 1}. ${item.name}`);
+  await ctx.reply(`Чей подарок открыть?\n${lines.join('\n')}`, {
+    reply_markup: participantPickKeyboard('og', offline.length),
+  });
+}
+
+async function showNavScreen(ctx: BotContext, screen: BotNavScreen) {
+  if (screen === 'home') {
+    await replyHome(ctx, HOME_TEXT);
+    return;
+  }
+  if (screen === 'games') {
+    await replyGames(ctx);
+    return;
+  }
+  if (screen === 'help') {
+    setNav(ctx, 'help');
+    await ctx.reply(HELP_TEXT, { reply_markup: helpKeyboard() });
+    return;
+  }
+  if (screen === 'create') {
+    await startCreate(ctx);
+    return;
+  }
+  if (screen === 'join') {
+    await startJoin(ctx);
+    return;
+  }
+  if (screen === 'lobby') {
+    const gameId = ctx.session.currentGameId;
+    if (!gameId) {
+      await replyGames(ctx);
+      return;
+    }
+    await showLobby(ctx, gameId);
+    return;
+  }
+  if (screen === 'invite') {
+    await sendInvite(ctx);
+    return;
+  }
+  if (screen === 'offline_name') {
+    await startOfflineName(ctx);
+    return;
+  }
+  if (screen === 'game_title') {
+    const gameId = ctx.session.currentGameId;
+    if (!gameId) {
+      await replyGames(ctx);
+      return;
+    }
+    ctx.session.pending = { type: 'game_title' };
+    await replyNav(ctx, 'Новое название игры:', 'game_title');
+    return;
+  }
+  if (screen === 'rename_pick') {
+    await showRenamePick(ctx);
+    return;
+  }
+  if (screen === 'rename_name') {
+    await showRenamePick(ctx);
+    return;
+  }
+  if (screen === 'kick_pick') {
+    await showKickPick(ctx);
+    return;
+  }
+  if (screen === 'kick_confirm') {
+    await showKickPick(ctx);
+    return;
+  }
+  if (screen === 'draw_confirm') {
+    await startDrawConfirm(ctx);
+    return;
+  }
+  if (screen === 'gift_confirm' || screen === 'gift_shown') {
+    await startGiftConfirm(ctx);
+    return;
+  }
+  if (screen === 'offline_gifts' || screen === 'offline_gift_confirm') {
+    await showOfflineGifts(ctx);
+    return;
+  }
+  if (screen === 'archive_confirm') {
+    const gameId = ctx.session.currentGameId;
+    if (!gameId) {
+      await replyGames(ctx);
+      return;
+    }
+    await showLobby(ctx, gameId);
+    return;
+  }
+  if (screen === 'stop_who') {
+    await startStopLists(ctx);
+    return;
+  }
+
+  const whoId = ctx.session.navWhoId;
+  if (!whoId) {
+    await startStopLists(ctx);
+    return;
+  }
+  if (screen === 'stop_menu') {
+    await showStopMenu(ctx, whoId);
+    return;
+  }
+  if (screen === 'stop_add' || screen === 'stop_mutual') {
+    await startStopAdd(ctx, whoId);
+    return;
+  }
+  if (screen === 'stop_remove') {
+    await startStopRemove(ctx, whoId);
+    return;
+  }
+
+  await replyHome(ctx, HOME_TEXT);
+}
+
 export function registerBotHandlers(bot: Bot<BotContext>) {
   const pm = bot.chatType('private');
 
@@ -598,12 +798,13 @@ export function registerBotHandlers(bot: Bot<BotContext>) {
 
   pm.command('help', async (ctx) => {
     clearPending(ctx);
-    await ctx.reply(HELP_TEXT, { reply_markup: openAppKeyboard() });
+    setNav(ctx, 'help');
+    await ctx.reply(HELP_TEXT, { reply_markup: helpKeyboard() });
   });
 
   pm.command('cancel', async (ctx) => {
     clearPending(ctx);
-    await ctx.reply('Ввод отменен.');
+    await replyNav(ctx, 'Ввод отменен.', ctx.session.navScreen ?? 'home');
   });
 
   pm.command('games', async (ctx) => {
@@ -661,7 +862,7 @@ export function registerBotHandlers(bot: Bot<BotContext>) {
     const title = typeof ctx.match === 'string' ? ctx.match.trim() : '';
     if (!title) {
       ctx.session.pending = { type: 'game_title' };
-      await ctx.reply('Новое название игры:');
+      await replyNav(ctx, 'Новое название игры:', 'game_title');
       return;
     }
     const result = await updateGameTitleForUser(ctx.dbUser.id, gameId, title);
@@ -697,10 +898,11 @@ export function registerBotHandlers(bot: Bot<BotContext>) {
     const details = await loadLobby(ctx, gameId);
     if (!details?.game) return;
     if (!details.isCreator || details.game.status !== 'DRAFT') {
-      await ctx.reply('Переименовать участника может создатель и только до жеребьевки.');
+      await replyHere(ctx, 'Переименовать участника может создатель и только до жеребьевки.');
       return;
     }
     ctx.session.pending = { type: 'rename_pick' };
+    setNav(ctx, 'rename_pick');
     const lines = details.game.participants.map(
       (item, index) => `${index + 1}. ${participantCaption(item.name, item.handle)}`,
     );
@@ -717,15 +919,16 @@ export function registerBotHandlers(bot: Bot<BotContext>) {
     if (!details?.game) return;
     const offline = details.game.participants.filter((item) => item.isOffline);
     if (!details.isCreator || details.game.status !== 'DRAFT') {
-      await ctx.reply('Удалить оффлайн-игрока может создатель и только до жеребьевки.');
+      await replyHere(ctx, 'Удалить оффлайн-игрока может создатель и только до жеребьевки.');
       return;
     }
     if (offline.length === 0) {
-      await ctx.reply('Оффлайн-игроков нет.');
+      await replyHere(ctx, 'Оффлайн-игроков нет.');
       return;
     }
     ctx.session.listedParticipantIds = offline.map((item) => item.id);
     ctx.session.pending = { type: 'kick_pick' };
+    setNav(ctx, 'kick_pick');
     const lines = offline.map((item, index) => `${index + 1}. ${item.name}`);
     await ctx.reply(`Кого удалить?\n${lines.join('\n')}`, {
       reply_markup: participantPickKeyboard('kick', offline.length),
@@ -749,19 +952,20 @@ export function registerBotHandlers(bot: Bot<BotContext>) {
     const details = await loadLobby(ctx, gameId);
     if (!details?.game) return;
     if (!details.isCreator) {
-      await ctx.reply('Подарки оффлайн-игроков видит только создатель.');
+      await replyHere(ctx, 'Подарки оффлайн-игроков видит только создатель.');
       return;
     }
     if (details.game.status !== 'COMPLETED') {
-      await ctx.reply('Сначала нужно провести жеребьевку.');
+      await replyHere(ctx, 'Сначала нужно провести жеребьевку.');
       return;
     }
     const offline = details.game.participants.filter((item) => item.isOffline);
     if (offline.length === 0) {
-      await ctx.reply('Оффлайн-игроков нет.');
+      await replyHere(ctx, 'Оффлайн-игроков нет.');
       return;
     }
     ctx.session.listedParticipantIds = offline.map((item) => item.id);
+    setNav(ctx, 'offline_gifts');
     const lines = offline.map((item, index) => `${index + 1}. ${item.name}`);
     await ctx.reply(`Чей подарок открыть?\n${lines.join('\n')}`, {
       reply_markup: participantPickKeyboard('og', offline.length),
@@ -773,6 +977,7 @@ export function registerBotHandlers(bot: Bot<BotContext>) {
     const gameId = await resolveGameId(ctx);
     if (!gameId) return;
     ctx.session.pending = { type: 'confirm_archive', archived: true };
+    setNav(ctx, 'archive_confirm');
     await ctx.reply('Отправить игру в архив?', { reply_markup: yesNoKeyboard('archive') });
   });
 
@@ -781,7 +986,23 @@ export function registerBotHandlers(bot: Bot<BotContext>) {
     const gameId = await resolveGameId(ctx);
     if (!gameId) return;
     ctx.session.pending = { type: 'confirm_archive', archived: false };
+    setNav(ctx, 'archive_confirm');
     await ctx.reply('Вернуть игру из архива?', { reply_markup: yesNoKeyboard('unarchive') });
+  });
+
+  pm.callbackQuery(/^nav:(back|home)$/, async (ctx) => {
+    await ctx.answerCallbackQuery();
+    const action = ctx.match[1];
+    if (action === 'home') {
+      clearPending(ctx);
+      await replyHome(ctx, HOME_TEXT);
+      return;
+    }
+
+    const current = ctx.session.navScreen ?? 'home';
+    const parent = parentNavScreen(current);
+    clearPending(ctx);
+    await showNavScreen(ctx, parent);
   });
 
   pm.callbackQuery(/^home:(new|join|games)$/, async (ctx) => {
@@ -840,7 +1061,7 @@ export function registerBotHandlers(bot: Bot<BotContext>) {
       return;
     }
     ctx.session.pending = { type: 'rename_name', participantId };
-    await ctx.reply('Новое имя:');
+    await replyNav(ctx, 'Новое имя:', 'rename_name');
   });
 
   pm.callbackQuery(/^kick:(\d+)$/, async (ctx) => {
@@ -852,6 +1073,7 @@ export function registerBotHandlers(bot: Bot<BotContext>) {
       return;
     }
     ctx.session.pending = { type: 'confirm_kick', participantId };
+    setNav(ctx, 'kick_confirm');
     await ctx.reply('Удалить этого оффлайн-игрока?', { reply_markup: yesNoKeyboard('kick') });
   });
 
@@ -912,6 +1134,7 @@ export function registerBotHandlers(bot: Bot<BotContext>) {
     const details = await loadLobby(ctx, gameId);
     const participant = details?.game?.participants.find((item) => item.id === participantId);
     ctx.session.pending = { type: 'confirm_offline_gift', participantId };
+    setNav(ctx, 'offline_gift_confirm');
     const name = participant?.name ?? 'участника';
     await ctx.reply(offlineGiftConfirmText(name), {
       reply_markup: yesNoKeyboard('ogift'),
@@ -962,7 +1185,12 @@ export function registerBotHandlers(bot: Bot<BotContext>) {
     }
 
     if (!accepted) {
-      await ctx.reply('Отменено.');
+      const gameId = ctx.session.currentGameId;
+      if (gameId) {
+        await showLobby(ctx, gameId);
+        return;
+      }
+      await replyHome(ctx, HOME_TEXT);
       return;
     }
 
@@ -1061,7 +1289,7 @@ export function registerBotHandlers(bot: Bot<BotContext>) {
   pm.on('message:text', async (ctx) => {
     const text = ctx.message.text.trim();
     if (text.startsWith('/')) {
-      await ctx.reply('Неизвестная команда. Список: /help');
+      await replyHere(ctx, 'Неизвестная команда. Список: /help');
       return;
     }
     const handled = await handlePendingText(ctx, text);

@@ -1,4 +1,5 @@
 import type { StorageAdapter } from 'grammy';
+import type { BotNavScreen } from '@/lib/bot/nav';
 import { prisma } from '@/lib/prisma';
 
 export type BotPending =
@@ -26,6 +27,8 @@ export type BotSessionData = {
   listedParticipantIds?: string[];
   listedExclusionIds?: string[];
   pending?: BotPending;
+  navScreen?: BotNavScreen;
+  navWhoId?: string;
 };
 
 export function emptyBotSession(): BotSessionData {
