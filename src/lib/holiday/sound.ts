@@ -114,6 +114,7 @@ export function playHolidaySfx(kind: HolidaySfx, prefs: SoundPrefs, isVisible: b
   try {
     const audio = getSfx(kind);
     if (!audio) return;
+    if (kind === 'laugh' && !audio.paused) return;
     clearSfxFade(kind);
     audio.volume = 1;
     audio.currentTime = 0;

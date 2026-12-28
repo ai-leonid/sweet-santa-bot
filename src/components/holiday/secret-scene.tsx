@@ -1,8 +1,8 @@
 'use client';
 
+import { useState } from 'react';
 import { secretSceneText } from '@/lib/holiday/copy';
 import type { OccupantKind, SecretsOverlay, TitleSecretKey } from '@/lib/holiday/secrets';
-import { useHolidayTap } from '@/components/holiday/holiday-tap';
 import { useHoliday } from '@/components/providers/holiday-provider';
 import { useTelegram } from '@/components/providers/telegram-provider';
 import styles from './secret-scene.module.css';
@@ -15,23 +15,58 @@ const OCCUPANT_LABEL: Record<OccupantKind, string> = {
   deer: 'Спящий олень',
 };
 
-const OCCUPANT_SRC: Record<OccupantKind, string> = {
-  sleigh: '/holiday/sleigh.svg',
-  'golden-flake': '/holiday/logo.svg',
-  cookie: '/holiday/cookie.svg',
-  mandarin: '/holiday/mandarin.svg',
-  deer: '/holiday/deer.svg',
-};
+type ArtKind = OccupantKind | 'santa' | 'blizzard' | 'snowman';
 
-function overlayArt(overlay: SecretsOverlay): string | null {
-  if (overlay.id === 'title' && overlay.titleKey === 'snowman') return '/holiday/snowman.svg';
-  if (overlay.id === 'title' && overlay.titleKey === 'ho-ho-ho') return '/holiday/santa.svg';
-  if (overlay.id === 'santa') return '/holiday/santa.svg';
-  if (overlay.id === 'sleigh') return '/holiday/sleigh.svg';
-  if (overlay.id === 'mandarin') return '/holiday/mandarin.svg';
-  if (overlay.id === 'cookie') return '/holiday/cookie.svg';
-  if (overlay.id === 'deer') return '/holiday/deer.svg';
-  return null;
+function overlayArt({ id, titleKey }: SecretsOverlay): ArtKind | null {
+  if (id === 'title' && titleKey === 'snowman') return 'snowman';
+  if (id === 'title' && titleKey === 'ho-ho-ho') return 'santa';
+  if (id === 'title' || id === 'calendar' || id === 'disco' || id === 'postcard') return null;
+  return id;
+}
+
+function SecretArt({ kind }: { kind: ArtKind }) {
+  return (
+    <span className={styles.art} data-kind={kind} aria-hidden="true">
+      {kind === 'blizzard' || kind === 'golden-flake' ? (
+        <svg viewBox="0 0 36 36" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round">
+          {[0, 60, 120, 180, 240, 300].map((angle) => (
+            <path
+              key={angle}
+              transform={`rotate(${angle} 18 18)`}
+              d="M18 18V3.2 M18 7.2 14.2 4.6 M18 7.2 21.8 4.6 M18 11.4 15.1 9.6 M18 11.4 20.9 9.6"
+            />
+          ))}
+          <circle cx="18" cy="18" r="1.35" fill="currentColor" stroke="none" />
+        </svg>
+      ) : (
+        <img src={`/holiday/${kind}.svg`} alt="" draggable={false} />
+      )}
+      <i />
+      <i />
+    </span>
+  );
+}
+
+function HeaderSecretButton({ kind }: { kind: 'blizzard' | 'santa' }) {
+  const { tapSecret, secrets } = useHoliday();
+  const [tap, setTap] = useState(0);
+  const active = secrets.overlay?.id === kind;
+
+  return (
+    <button
+      type="button"
+      className={`${styles.slotBtn} ${active ? styles.active : ''}`}
+      aria-label={kind === 'blizzard' ? 'Снежинка у заголовка' : 'Санта в шапке'}
+      onClick={() => {
+        if (!active) setTap((value) => value + 1);
+        tapSecret(kind);
+      }}
+    >
+      <span key={tap} className={tap ? styles.tapped : undefined}>
+        <SecretArt kind={kind} />
+      </span>
+    </button>
+  );
 }
 
 function OccupantButton({
@@ -43,23 +78,17 @@ function OccupantButton({
   appearanceId: string;
   eating?: boolean;
 }) {
-  const { collectSecret, resolvedMotion } = useHoliday();
-  const flake = kind === 'golden-flake';
-  const tap = useHolidayTap();
+  const { collectSecret } = useHoliday();
 
   return (
     <button
       type="button"
-      className={`holidayTap ${styles.slotBtn} ${kind === 'sleigh' && resolvedMotion === 'full' ? styles.sleighFly : ''} ${flake ? styles.goldFlake : ''}`}
+      className={`${styles.slotBtn} ${eating ? styles.active : styles.waiting}`}
       aria-label={OCCUPANT_LABEL[kind]}
+      disabled={eating}
       onClick={() => collectSecret(appearanceId)}
-      {...tap.tapProps}
     >
-      {flake ? (
-        <span className={styles.goldMark}>*</span>
-      ) : (
-        <img src={OCCUPANT_SRC[kind]} alt="" width={36} height={36} />
-      )}
+      <SecretArt kind={kind} />
       {kind === 'cookie' && eating ? (
         <span className={styles.bites} aria-hidden="true">
           <i />
@@ -74,17 +103,14 @@ function OccupantButton({
 export function HeaderSecretSlot() {
   const { secrets } = useHoliday();
   const occupant = secrets.occupant;
-  const show = occupant && occupant.kind !== 'cookie';
-
-  if (!show || !occupant) return null;
 
   return (
-    <div className={`${styles.slot} ${styles.headerSlot}`}>
-      <OccupantButton
-        kind={occupant.kind}
-        appearanceId={occupant.appearanceId}
-        eating={occupant.eating}
-      />
+    <div className={styles.headerSlot}>
+      <HeaderSecretButton kind="blizzard" />
+      <HeaderSecretButton kind="santa" />
+      {occupant && occupant.kind !== 'cookie' ? (
+        <OccupantButton key={occupant.appearanceId} kind={occupant.kind} appearanceId={occupant.appearanceId} />
+      ) : null}
     </div>
   );
 }
@@ -97,7 +123,7 @@ export function TreeSecretSlot() {
   if (!show || !occupant) return null;
 
   return (
-    <div className={`${styles.slot} ${styles.treeSlot}`}>
+    <div className={styles.treeSlot}>
       <OccupantButton
         kind={occupant.kind}
         appearanceId={occupant.appearanceId}
@@ -134,7 +160,11 @@ export function SecretScene() {
       {overlay.id === 'calendar' && overlay.calendarKind === 'christmas' ? (
         <span className={styles.overlayArt} aria-hidden="true">*</span>
       ) : null}
-      {art ? <img src={art} alt="" width={48} height={48} className={styles.overlayArt} /> : null}
+      {art ? (
+        <div className={`${styles.overlayArt} ${styles.active}`}>
+          <SecretArt kind={art} />
+        </div>
+      ) : null}
       <p className="text-sm">{secretSceneText({
         id: overlay.id,
         titleKey,

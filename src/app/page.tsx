@@ -15,7 +15,7 @@ import { AppSettings } from '@/components/holiday/app-settings';
 import { AchievementsDialog } from '@/components/holiday/achievements-dialog';
 import { useHolidayTap } from '@/components/holiday/holiday-tap';
 import { HolidayDecor } from '@/components/holiday/holiday-decor';
-import { HomeHeader } from '@/components/holiday/home-header';
+import { HomeGamesTitle, HomeHeader } from '@/components/holiday/home-header';
 import { GameGiftCard } from '@/components/game/game-gift-card';
 import {
   CREATE_FIRST_GAME,
@@ -163,7 +163,7 @@ export default function Home() {
   return (
     <main className="relative z-10 container mx-auto px-4 pb-4 pt-10 max-w-md min-h-screen flex flex-col gap-3">
       <HolidayDecor />
-      <header className="flex items-start justify-between gap-3">
+      <header className="grid grid-cols-[minmax(0,1fr)_auto] items-start gap-x-3 gap-y-2">
         <HomeHeader firstName={user?.firstName} />
         <div className="mt-1 flex shrink-0 items-center gap-2">
           <AppSettings />
@@ -205,6 +205,7 @@ export default function Home() {
             </DialogContent>
           </Dialog>
         </div>
+        <HomeGamesTitle />
       </header>
 
       {isLoadingGames ? (

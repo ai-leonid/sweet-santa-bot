@@ -7,6 +7,8 @@ import {
   readSoundPreference,
   fadeSfxVolume,
   holidaySfxSrc,
+  playHolidaySfx,
+  stopHolidaySfxKind,
   shouldPlayMusic,
   shouldPlaySfx,
   sfxForSecretOverlay,
@@ -97,6 +99,45 @@ describe('holiday sound prefs', () => {
 
   it('держит тихий фон ниже эффектов', () => {
     assert.equal(HOLIDAY_MUSIC_VOLUME, 0.35);
+  });
+
+  it('дает смеху Санты доиграть при быстрых нажатиях и запускает снова после окончания', () => {
+    const prefs = { ...DEFAULT_SOUND_PREFS, sfx: true };
+    const audio = {
+      paused: true,
+      currentTime: 0,
+      async play() { this.paused = false; },
+      pause() { this.paused = true; },
+    };
+    const original = Object.getOwnPropertyDescriptor(globalThis, 'Audio');
+    Object.defineProperty(globalThis, 'Audio', {
+      configurable: true,
+      value: function Audio() { return audio; },
+    });
+    try {
+      playHolidaySfx('laugh', prefs, true);
+      assert.equal(audio.paused, false);
+      audio.currentTime = 0.4;
+      playHolidaySfx('laugh', prefs, true);
+      assert.equal(audio.currentTime, 0.4);
+      audio.pause();
+      playHolidaySfx('laugh', prefs, true);
+      assert.equal(audio.currentTime, 0);
+      assert.equal(audio.paused, false);
+      stopHolidaySfxKind('laugh');
+      assert.equal(audio.paused, true);
+    } finally {
+      if (original) Object.defineProperty(globalThis, 'Audio', original);
+      else Reflect.deleteProperty(globalThis, 'Audio');
+    }
+  });
+
+  it('у Санты короткая фраза с музыкальным хвостом без перегруза', () => {
+    const wav = readPcmWav(`public${holidaySfxSrc('laugh')}`);
+    assert.ok(wav.duration >= 2 && wav.duration <= 4);
+    assert.ok(wav.samples.every((sample) => Math.abs(sample) < 0.99));
+    const windows = rmsWindows(wav.samples, 8);
+    assert.ok(windows[0] > 0.03 && windows[5] > 0.02);
   });
 
   it('зимний фон длится около 20 секунд и не держит постоянный гул', () => {
