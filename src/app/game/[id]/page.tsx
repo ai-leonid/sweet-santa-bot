@@ -15,6 +15,7 @@ import { Loader2, Share2, Shuffle, Users, ShieldAlert, Mail, Star, Trash2 } from
 import { toast } from 'sonner';
 import { AddOfflineParticipantDialog } from '@/components/game/add-offline-participant-dialog';
 import { EditOfflineParticipantDialog } from '@/components/game/edit-offline-participant-dialog';
+import { GamesBackButton } from '@/components/game/games-back-button';
 import { RenameGameDialog } from '@/components/game/rename-game-dialog';
 import { ExclusionModal } from '@/components/game/exclusion-modal';
 import { ResultsView } from '@/components/game/results-view';
@@ -273,7 +274,10 @@ export default function GameLobbyPage() {
 
   if (isLoading) {
     return (
-      <div className="flex items-center justify-center min-h-screen">
+      <div className="relative flex items-center justify-center min-h-screen">
+        <div className="absolute left-4 top-4">
+          <GamesBackButton />
+        </div>
         <Loader2 className="h-8 w-8 animate-spin text-primary" />
       </div>
     );
@@ -281,7 +285,10 @@ export default function GameLobbyPage() {
 
   if (!game) {
     return (
-      <div className="flex flex-col items-center justify-center min-h-screen p-4 text-center">
+      <div className="relative flex flex-col items-center justify-center min-h-screen p-4 text-center">
+        <div className="absolute left-4 top-4">
+          <GamesBackButton />
+        </div>
         <ShieldAlert className="h-12 w-12 text-destructive mb-4" />
         <h2 className="text-xl font-bold">Игра не найдена</h2>
         <p className="text-muted-foreground mt-2">Не удалось загрузить данные игры.</p>
@@ -299,27 +306,28 @@ export default function GameLobbyPage() {
   return (
     <div className="relative z-10 container max-w-md mx-auto px-4 pb-20 pt-10 space-y-4">
       <HolidayDecor />
-      <div className="grid grid-cols-[44px_minmax(0,1fr)_44px] items-start gap-2">
-        {canRenameGame(isCreator) && !rosterLocked ? (
-          <RenameGameDialog gameId={game.id} title={game.title} onSuccess={loadGame} />
-        ) : (
-          <span aria-hidden="true" />
-        )}
+      <div className="grid grid-cols-[92px_minmax(0,1fr)_92px] items-start gap-2">
+        <GamesBackButton />
         <div className="flex min-w-0 flex-col items-center space-y-2">
           <h1 className="text-2xl font-bold text-center break-words">{game.title}</h1>
           <Badge variant={isDraft ? 'secondary' : 'default'}>
             {game.archivedAt ? 'В архиве' : gameStatusLabel(game.status)}
           </Badge>
         </div>
-        <AppSettings
-          archiveAction={canArchiveGame({ isCreator, status: game.status }) ? {
-            archived: Boolean(game.archivedAt),
-            busy: isArchiving,
-            onToggle: () => {
-              void handleArchive(!game.archivedAt);
-            },
-          } : undefined}
-        />
+        <div className="flex justify-end gap-1">
+          {canRenameGame(isCreator) && !rosterLocked ? (
+            <RenameGameDialog gameId={game.id} title={game.title} onSuccess={loadGame} />
+          ) : null}
+          <AppSettings
+            archiveAction={canArchiveGame({ isCreator, status: game.status }) ? {
+              archived: Boolean(game.archivedAt),
+              busy: isArchiving,
+              onToggle: () => {
+                void handleArchive(!game.archivedAt);
+              },
+            } : undefined}
+          />
+        </div>
       </div>
 
       <LobbyTree

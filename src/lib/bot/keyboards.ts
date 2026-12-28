@@ -37,12 +37,13 @@ export function emptyGamesKeyboard(): InlineKeyboard {
     .text('Войти по коду', 'home:join');
 }
 
-export function lobbyActionsKeyboard(actions: LobbyAction[]): InlineKeyboard | undefined {
-  if (actions.length === 0) return undefined;
+export function lobbyActionsKeyboard(actions: LobbyAction[]): InlineKeyboard {
   const keyboard = new InlineKeyboard();
   for (const action of actions) {
     keyboard.text(LOBBY_ACTION_LABELS[action], `act:${action}`).row();
   }
+  // из лобби всегда можно вернуться к списку, даже если игровых кнопок нет
+  keyboard.text('Мои игры', 'home:games');
   return keyboard;
 }
 
