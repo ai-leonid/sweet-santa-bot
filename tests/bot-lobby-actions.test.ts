@@ -7,6 +7,7 @@ describe('lobbyActions', () => {
     assert.deepEqual(lobbyActions({ isCreator: true, status: 'DRAFT' }), [
       'invite',
       'offline',
+      'stop',
       'draw',
     ]);
   });

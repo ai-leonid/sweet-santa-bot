@@ -1,6 +1,16 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
-import { formatGamesList, formatLobbyText, HELP_TEXT, HOME_TEXT, UNKNOWN_TEXT } from '../src/lib/bot/copy';
+import {
+  formatGamesList,
+  formatLobbyText,
+  formatStopListText,
+  formatStopWhoText,
+  HELP_TEXT,
+  HOME_TEXT,
+  STOP_MUTUAL_PROMPT,
+  STOP_WHO_PROMPT,
+  UNKNOWN_TEXT,
+} from '../src/lib/bot/copy';
 
 describe('HOME_TEXT', () => {
   it('does not dump the command list', () => {
@@ -23,6 +33,12 @@ describe('HELP_TEXT', () => {
     assert.equal(HELP_TEXT.includes('/start - главное меню'), true);
     assert.equal(HELP_TEXT.includes('/draw'), true);
     assert.equal(HELP_TEXT.includes('/offlinegifts'), true);
+  });
+
+  it('lists /stop and does not mention /ban', () => {
+    assert.equal(HELP_TEXT.includes('/stop'), true);
+    assert.equal(HELP_TEXT.includes('/ban'), false);
+    assert.equal(HELP_TEXT.includes('Стоп-листы пока удобнее в Mini App'), false);
   });
 });
 
@@ -78,5 +94,62 @@ describe('formatLobbyText', () => {
       ],
     });
     assert.equal(text.includes('ABCD1234'), true);
+  });
+
+  it('does not print an offline participant id', () => {
+    const text = formatLobbyText({
+      title: 'Office',
+      status: 'DRAFT',
+      isCreator: true,
+      inviteCode: 'ABCD1234',
+      participants: [
+        { name: 'Передача', handle: '', isOffline: true },
+      ],
+    });
+    assert.equal(text.includes('1. Передача, оффлайн'), true);
+    assert.equal(text.includes('id '), false);
+  });
+});
+
+describe('formatStopWhoText', () => {
+  it('asks whose stop list to open and numbers the roster', () => {
+    const text = formatStopWhoText([
+      { name: 'Анна', handle: '@anna' },
+      { name: 'Борис', handle: '@boris' },
+    ]);
+    assert.equal(text.includes(STOP_WHO_PROMPT), true);
+    assert.equal(text.includes('1. Анна · @anna'), true);
+    assert.equal(text.includes('2. Борис · @boris'), true);
+  });
+
+  it('lists an offline participant by name only', () => {
+    const text = formatStopWhoText([
+      { name: 'Передача', handle: '' },
+    ]);
+    assert.equal(text.includes('1. Передача'), true);
+    assert.equal(text.includes(' · '), false);
+  });
+});
+
+describe('formatStopListText', () => {
+  it('says the list is empty', () => {
+    const text = formatStopListText({ whoName: 'Анна', items: [] });
+    assert.equal(text.includes('Анна'), true);
+    assert.equal(/стоп-лист пуст/i.test(text), true);
+  });
+
+  it('lists who the participant must not gift', () => {
+    const text = formatStopListText({
+      whoName: 'Анна',
+      items: [{ name: 'Борис' }],
+    });
+    assert.equal(text.includes('1. Борис'), true);
+    assert.equal(/подопечн|receiver/i.test(text), false);
+  });
+});
+
+describe('STOP_MUTUAL_PROMPT', () => {
+  it('asks about a mutual restriction', () => {
+    assert.equal(STOP_MUTUAL_PROMPT, 'Запретить взаимно?');
   });
 });

@@ -12,21 +12,17 @@ export function telegramFullName(
   return sanitizePersonName([firstName, lastName].filter(Boolean).join(' '));
 }
 
-function shortParticipantId(participantId: string): string {
-  const compact = participantId.replace(/-/g, '');
-  return compact.slice(-8) || participantId;
-}
-
 export function participantHandle(input: {
   username: string | null | undefined;
   telegramId: string | null | undefined;
   participantId: string;
   isOffline: boolean;
 }): string {
+  if (input.isOffline) return '';
   const username = sanitizePersonName(input.username);
-  if (!input.isOffline && username) return `@${username.replace(/^@/, '')}`;
-  if (!input.isOffline && input.telegramId) return `id ${input.telegramId}`;
-  return `id ${shortParticipantId(input.participantId)}`;
+  if (username) return `@${username.replace(/^@/, '')}`;
+  if (input.telegramId) return `id ${input.telegramId}`;
+  return '';
 }
 
 function fallbackDisplayName(input: {
@@ -35,7 +31,8 @@ function fallbackDisplayName(input: {
   participantId: string;
   isOffline: boolean;
 }): string {
-  return participantHandle(input);
+  if (input.isOffline) return 'Оффлайн';
+  return participantHandle(input) || 'Игрок';
 }
 
 function isAutoStoredName(input: {
@@ -73,7 +70,7 @@ export function resolveParticipantDisplayName(input: {
 }
 
 export function participantCaption(name: string, handle: string): string {
-  return `${name} · ${handle}`;
+  return handle ? `${name} · ${handle}` : name;
 }
 
 function pad2(value: number): string {

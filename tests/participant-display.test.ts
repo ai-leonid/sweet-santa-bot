@@ -108,6 +108,21 @@ describe('resolveParticipantDisplayName', () => {
       'Бабушка',
     );
   });
+
+  it('для оффлайн без имени не подставляет id', () => {
+    assert.equal(
+      resolveParticipantDisplayName({
+        storedName: '',
+        firstName: null,
+        lastName: null,
+        username: null,
+        telegramId: null,
+        isOffline: true,
+        participantId: 'offline-abcdef12',
+      }),
+      'Оффлайн',
+    );
+  });
 });
 
 describe('participantHandle', () => {
@@ -135,7 +150,7 @@ describe('participantHandle', () => {
     );
   });
 
-  it('для оффлайн показывает короткий id участника', () => {
+  it('для оффлайн не показывает идентификатор', () => {
     assert.equal(
       participantHandle({
         username: null,
@@ -143,7 +158,7 @@ describe('participantHandle', () => {
         participantId: 'offline-abcdef12',
         isOffline: true,
       }),
-      'id abcdef12',
+      '',
     );
   });
 });
@@ -151,6 +166,10 @@ describe('participantHandle', () => {
 describe('participantCaption', () => {
   it('склеивает имя и handle для елки и стоп-листа', () => {
     assert.equal(participantCaption('Денис Иванов', '@denis'), 'Денис Иванов · @denis');
+  });
+
+  it('без handle оставляет только имя', () => {
+    assert.equal(participantCaption('Передача', ''), 'Передача');
   });
 });
 

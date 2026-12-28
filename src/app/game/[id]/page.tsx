@@ -463,7 +463,9 @@ export default function GameLobbyPage() {
                             {formatJoinedAt(participant.joinedAt)}
                           </time>
                         </div>
-                        <p className="text-xs text-muted-foreground break-all">{participant.handle}</p>
+                        {participant.handle ? (
+                          <p className="text-xs text-muted-foreground break-all">{participant.handle}</p>
+                        ) : null}
                         <div className="mt-1 flex flex-wrap gap-1">
                           {isOrganizer ? (
                             <span className="inline-flex items-center gap-1 rounded bg-secondary px-1.5 py-0.5 text-xs text-muted-foreground">

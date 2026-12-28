@@ -4,7 +4,7 @@
 - Server Actions живут в `src/app/actions/` с `'use server'`. Один файл - одна область: `auth`, `game`, `exclusion`, `draw`.
 - Из `'use server'` файла наружу отдавать только async functions. Типы не реэкспортировать через `export type { ... }`: Next 16.1 регистрирует такой экспорт как action, и в рантайме будет `ReferenceError`. Типы для клиента брать из `src/lib/*`.
 - Клиент передает `initData` первым аргументом. На сервере всегда вызывать `getCurrentUser(initData)` и проверять права. UI-проверки недостаточно.
-- Игровые операции вынесены в `src/lib/game-service.ts` и `src/lib/draw-service.ts`. Они принимают `userId` / пользователя, а не `initData`. Actions Mini App и команды бота вызывают один и тот же сервис.
+- Игровые операции вынесены в `src/lib/game-service.ts`, `src/lib/draw-service.ts` и `src/lib/exclusion-service.ts`. Они принимают `userId` / пользователя, а не `initData`. Actions Mini App и команды бота вызывают один и тот же сервис.
 - Возвращать `{ success, error?, ...data }`, не бросать пользователю сырые исключения.
 - Бизнес-правила игры держать в сервисах / helper-функциях. Не размазывать жеребьевку и стоп-листы по UI.
 - Prisma только через singleton из [`src/lib/prisma.ts`](../src/lib/prisma.ts). Сгенерированный клиент: `@/app/generated/prisma/client`. Не править `src/app/generated/`.
@@ -31,6 +31,7 @@
 - `/gift` и `/offlinegifts` сначала спрашивают подтверждение, затем шлют имя со спойлером и `protect_content`. Имя подопечного не попадает в `/games` и `/game`.
 - `/start` без кода открывает главное меню с кнопками. `/help` печатает полный список команд.
 - Лобби в чате дает кнопки следующих шагов по роли и статусу. Команды остаются запасным входом.
+- Стоп-листы создатель открывает кнопкой в лобби или `/stop`. Добавление, взаимный запрет и удаление идут кнопками. Правила те же, что в Mini App.
 
 ## Access rules
 
@@ -56,7 +57,7 @@
 ```text
 src/app/actions/auth.ts        # getCurrentUser
 src/app/actions/game.ts        # тонкая обертка над game-service
-src/app/actions/exclusion.ts   # стоп-лист
+src/app/actions/exclusion.ts   # тонкая обертка над exclusion-service
 src/app/actions/draw.ts        # тонкая обертка над draw-service
 src/app/actions/holiday.ts     # локальный прогресс секретов между устройствами
 src/app/api/telegram/webhook/route.ts
@@ -65,6 +66,7 @@ src/lib/telegram-auth.ts
 src/lib/user-service.ts
 src/lib/game-service.ts
 src/lib/draw-service.ts
+src/lib/exclusion-service.ts
 src/lib/bot/                   # grammY bot, команды, сессии, HTTP proxy, auto webhook
 src/lib/prisma.ts
 src/lib/draw-assignment.ts

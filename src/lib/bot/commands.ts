@@ -11,6 +11,7 @@ export const BOT_COMMANDS = [
   { command: 'offline', description: 'Добавить оффлайн-игрока' },
   { command: 'rename', description: 'Переименовать участника' },
   { command: 'kickoffline', description: 'Удалить оффлайн-игрока' },
+  { command: 'stop', description: 'Стоп-листы' },
   { command: 'draw', description: 'Провести жеребьевку' },
   { command: 'offlinegifts', description: 'Подарки оффлайн-игроков' },
   { command: 'archive', description: 'Отправить игру в архив' },

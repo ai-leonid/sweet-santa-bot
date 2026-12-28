@@ -66,7 +66,7 @@ export function gamePickKeyboard(count: number): InlineKeyboard {
 }
 
 export function participantPickKeyboard(
-  prefix: 'ren' | 'kick' | 'og',
+  prefix: 'ren' | 'kick' | 'og' | 'stw' | 'sta' | 'str',
   count: number,
 ): InlineKeyboard {
   const keyboard = new InlineKeyboard();
@@ -74,6 +74,14 @@ export function participantPickKeyboard(
     keyboard.text(String(index), `${prefix}:${index}`);
     if (index % 5 === 0) keyboard.row();
   }
+  return keyboard;
+}
+
+export function stopMenuKeyboard(hasItems: boolean): InlineKeyboard {
+  const keyboard = new InlineKeyboard().text('Добавить', 'stm:add').row();
+  if (hasItems) keyboard.text('Удалить', 'stm:del').row();
+  keyboard.text('К списку', 'stm:who').row();
+  keyboard.text('В лобби', 'stm:lobby');
   return keyboard;
 }
 

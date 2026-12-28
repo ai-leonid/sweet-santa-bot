@@ -1,4 +1,5 @@
 import { formatParticipantsCount, gameStatusLabel } from '@/lib/holiday/game-style';
+import { participantCaption } from '@/lib/participant-display';
 
 export const HOME_TEXT = [
   'Sweet Santa - Тайный Санта в личном чате.',
@@ -27,12 +28,11 @@ export const HELP_TEXT = [
   '/offline Имя - добавить оффлайн-игрока',
   '/rename - переименовать участника',
   '/kickoffline - удалить оффлайн-игрока',
+  '/stop - стоп-листы',
   '/draw - жеребьевка',
   '/offlinegifts - подарки оффлайн-игроков',
   '/archive - в архив',
   '/unarchive - вернуть из архива',
-  '',
-  'Стоп-листы пока удобнее в Mini App.',
 ].join('\n');
 
 export type GamesListItem = {
@@ -78,7 +78,7 @@ export function formatLobbyText(input: {
 
   input.participants.forEach((participant, index) => {
     const offline = participant.isOffline ? ', оффлайн' : '';
-    lines.push(`${index + 1}. ${participant.name} · ${participant.handle}${offline}`);
+    lines.push(`${index + 1}. ${participantCaption(participant.name, participant.handle)}${offline}`);
   });
 
   if (input.isCreator && input.inviteCode) {
@@ -86,5 +86,33 @@ export function formatLobbyText(input: {
     lines.push(`Код приглашения: ${input.inviteCode}`);
   }
 
+  return lines.join('\n');
+}
+
+export const STOP_WHO_PROMPT = 'Чей стоп-лист открыть?';
+export const STOP_MUTUAL_PROMPT = 'Запретить взаимно?';
+
+export function formatStopWhoText(
+  participants: Array<{ name: string; handle: string }>,
+): string {
+  const lines = [STOP_WHO_PROMPT, ''];
+  participants.forEach((participant, index) => {
+    lines.push(`${index + 1}. ${participantCaption(participant.name, participant.handle)}`);
+  });
+  return lines.join('\n');
+}
+
+export function formatStopListText(input: {
+  whoName: string;
+  items: Array<{ name: string }>;
+}): string {
+  const lines = [`Стоп-лист для ${input.whoName}.`, 'Кому не должен дарить:'];
+  if (input.items.length === 0) {
+    lines.push('Стоп-лист пуст.');
+    return lines.join('\n');
+  }
+  input.items.forEach((item, index) => {
+    lines.push(`${index + 1}. ${item.name}`);
+  });
   return lines.join('\n');
 }

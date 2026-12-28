@@ -14,9 +14,23 @@ import {
   updateParticipantNameForUser,
 } from '@/lib/game-service';
 import { getParticipantResultForUser, runDrawForUser } from '@/lib/draw-service';
+import {
+  addExclusionForUser,
+  getExclusionsForUser,
+  removeExclusionForUser,
+} from '@/lib/exclusion-service';
 import { parseBareInviteCode, parseGameIndex, parseStartPayload } from '@/lib/bot/command-parse';
 import type { BotContext } from '@/lib/bot/context';
-import { HELP_TEXT, HOME_TEXT, UNKNOWN_TEXT, formatGamesList, formatLobbyText } from '@/lib/bot/copy';
+import {
+  HELP_TEXT,
+  HOME_TEXT,
+  STOP_MUTUAL_PROMPT,
+  UNKNOWN_TEXT,
+  formatGamesList,
+  formatLobbyText,
+  formatStopListText,
+  formatStopWhoText,
+} from '@/lib/bot/copy';
 import { toBotError } from '@/lib/bot/errors';
 import { resolveBotCurrentGame } from '@/lib/bot/game-select';
 import { spoilerHtml } from '@/lib/bot/html';
@@ -29,9 +43,12 @@ import {
   lobbyActionsKeyboard,
   openAppKeyboard,
   participantPickKeyboard,
+  stopMenuKeyboard,
   yesNoKeyboard,
 } from '@/lib/bot/keyboards';
 import { lobbyActions } from '@/lib/bot/lobby-actions';
+import { availableStopTargets, canOpenStopLists } from '@/lib/bot/stop-lists';
+import { participantCaption } from '@/lib/participant-display';
 import {
   buildChatInviteLink,
   buildMiniAppInviteLink,
@@ -235,6 +252,208 @@ async function createWithTitle(ctx: BotContext, title: string) {
   await showLobby(ctx, result.game.id);
 }
 
+async function startStopLists(ctx: BotContext) {
+  const gameId = await resolveGameId(ctx);
+  if (!gameId) return;
+  const details = await loadLobby(ctx, gameId);
+  if (!details?.game) return;
+  if (!canOpenStopLists({
+    isCreator: Boolean(details.isCreator),
+    status: details.game.status,
+  })) {
+    await ctx.reply('Стоп-листы меняет создатель и только до жеребьевки.');
+    return;
+  }
+  ctx.session.listedParticipantIds = details.game.participants.map((item) => item.id);
+  ctx.session.pending = { type: 'stop_who' };
+  await ctx.reply(formatStopWhoText(details.game.participants), {
+    reply_markup: participantPickKeyboard('stw', details.game.participants.length),
+  });
+}
+
+async function showStopMenu(ctx: BotContext, whoId: string) {
+  const gameId = ctx.session.currentGameId;
+  if (!gameId) {
+    await replyNeedGame(ctx);
+    return;
+  }
+  const details = await loadLobby(ctx, gameId);
+  if (!details?.game) return;
+  if (!canOpenStopLists({
+    isCreator: Boolean(details.isCreator),
+    status: details.game.status,
+  })) {
+    clearPending(ctx);
+    await ctx.reply('Стоп-листы меняет создатель и только до жеребьевки.');
+    return;
+  }
+  const who = details.game.participants.find((item) => item.id === whoId);
+  if (!who) {
+    await ctx.reply('Список устарел. Откройте стоп-листы снова.');
+    return;
+  }
+  const result = await getExclusionsForUser(ctx.dbUser.id, gameId, whoId);
+  if (!result.success || !result.exclusions) {
+    await ctx.reply(toBotError(result.error, 'Не удалось загрузить стоп-лист'));
+    return;
+  }
+  ctx.session.listedExclusionIds = result.exclusions.map((item) => item.id);
+  ctx.session.pending = { type: 'stop_menu', whoId };
+  await ctx.reply(formatStopListText({
+    whoName: who.name,
+    items: result.exclusions.map((item) => ({ name: item.whom.name })),
+  }), {
+    reply_markup: stopMenuKeyboard(result.exclusions.length > 0),
+  });
+}
+
+async function pickStopWho(ctx: BotContext, index: number | null) {
+  const gameId = ctx.session.currentGameId;
+  if (!gameId) {
+    await replyNeedGame(ctx);
+    return;
+  }
+  const details = await loadLobby(ctx, gameId);
+  if (!details?.game) return;
+  const participantId = index ? details.game.participants[index - 1]?.id : undefined;
+  if (!participantId) {
+    await ctx.reply('Пришлите номер участника из списка.');
+    return;
+  }
+  await showStopMenu(ctx, participantId);
+}
+
+async function startStopAdd(ctx: BotContext, whoId: string) {
+  const gameId = ctx.session.currentGameId;
+  if (!gameId) {
+    await replyNeedGame(ctx);
+    return;
+  }
+  const details = await loadLobby(ctx, gameId);
+  if (!details?.game) return;
+  const who = details.game.participants.find((item) => item.id === whoId);
+  if (!who) {
+    await ctx.reply('Список устарел. Откройте стоп-листы снова.');
+    return;
+  }
+  const result = await getExclusionsForUser(ctx.dbUser.id, gameId, whoId);
+  if (!result.success || !result.exclusions) {
+    await ctx.reply(toBotError(result.error, 'Не удалось загрузить стоп-лист'));
+    return;
+  }
+  const targets = availableStopTargets({
+    whoId,
+    participants: details.game.participants,
+    excludedWhomIds: result.exclusions.map((item) => item.whomId),
+  });
+  if (targets.length === 0) {
+    await ctx.reply('Некого добавить.');
+    await showStopMenu(ctx, whoId);
+    return;
+  }
+  ctx.session.listedParticipantIds = targets.map((item) => item.id);
+  ctx.session.pending = { type: 'stop_add', whoId };
+  const lines = targets.map(
+    (item, index) => `${index + 1}. ${participantCaption(item.name, item.handle)}`,
+  );
+  await ctx.reply(`Кому ${who.name} не должен дарить?\n${lines.join('\n')}`, {
+    reply_markup: participantPickKeyboard('sta', targets.length),
+  });
+}
+
+async function pickStopWhom(ctx: BotContext, index: number | null) {
+  const pending = ctx.session.pending;
+  if (pending?.type !== 'stop_add') {
+    await ctx.reply('Список устарел. Откройте стоп-листы снова.');
+    return;
+  }
+  const gameId = ctx.session.currentGameId;
+  if (!gameId) {
+    await replyNeedGame(ctx);
+    return;
+  }
+  const details = await loadLobby(ctx, gameId);
+  if (!details?.game) return;
+  const exclusions = await getExclusionsForUser(ctx.dbUser.id, gameId, pending.whoId);
+  if (!exclusions.success || !exclusions.exclusions) {
+    await ctx.reply(toBotError(exclusions.error, 'Не удалось загрузить стоп-лист'));
+    return;
+  }
+  const targets = availableStopTargets({
+    whoId: pending.whoId,
+    participants: details.game.participants,
+    excludedWhomIds: exclusions.exclusions.map((item) => item.whomId),
+  });
+  const whomId = index ? targets[index - 1]?.id : undefined;
+  if (!whomId) {
+    await ctx.reply('Пришлите номер участника из списка.');
+    return;
+  }
+  ctx.session.pending = {
+    type: 'confirm_stop_mutual',
+    whoId: pending.whoId,
+    whomId,
+  };
+  await ctx.reply(STOP_MUTUAL_PROMPT, { reply_markup: yesNoKeyboard('mutual') });
+}
+
+async function startStopRemove(ctx: BotContext, whoId: string) {
+  const gameId = ctx.session.currentGameId;
+  if (!gameId) {
+    await replyNeedGame(ctx);
+    return;
+  }
+  const result = await getExclusionsForUser(ctx.dbUser.id, gameId, whoId);
+  if (!result.success || !result.exclusions) {
+    await ctx.reply(toBotError(result.error, 'Не удалось загрузить стоп-лист'));
+    return;
+  }
+  if (result.exclusions.length === 0) {
+    await ctx.reply('Стоп-лист пуст.');
+    await showStopMenu(ctx, whoId);
+    return;
+  }
+  ctx.session.listedExclusionIds = result.exclusions.map((item) => item.id);
+  ctx.session.pending = { type: 'stop_remove', whoId };
+  const lines = result.exclusions.map(
+    (item, index) => `${index + 1}. ${item.whom.name}`,
+  );
+  await ctx.reply(`Какой запрет снять?\n${lines.join('\n')}`, {
+    reply_markup: participantPickKeyboard('str', result.exclusions.length),
+  });
+}
+
+async function pickStopRemove(ctx: BotContext, index: number | null) {
+  const pending = ctx.session.pending;
+  if (pending?.type !== 'stop_remove') {
+    await ctx.reply('Список устарел. Откройте стоп-листы снова.');
+    return;
+  }
+  const gameId = ctx.session.currentGameId;
+  if (!gameId) {
+    await replyNeedGame(ctx);
+    return;
+  }
+  const exclusions = await getExclusionsForUser(ctx.dbUser.id, gameId, pending.whoId);
+  if (!exclusions.success || !exclusions.exclusions) {
+    await ctx.reply(toBotError(exclusions.error, 'Не удалось загрузить стоп-лист'));
+    return;
+  }
+  const exclusionId = index ? exclusions.exclusions[index - 1]?.id : undefined;
+  if (!exclusionId) {
+    await ctx.reply('Пришлите номер запрета из списка.');
+    return;
+  }
+  const result = await removeExclusionForUser(ctx.dbUser.id, exclusionId);
+  if (!result.success) {
+    await ctx.reply(toBotError(result.error, 'Не удалось снять запрет'));
+    await showStopMenu(ctx, pending.whoId);
+    return;
+  }
+  await ctx.reply('Запрет снят.');
+  await showStopMenu(ctx, pending.whoId);
+}
+
 async function sendGift(ctx: BotContext, participantId: string, heading: string) {
   const gameId = ctx.session.currentGameId;
   if (!gameId) {
@@ -341,6 +560,22 @@ async function handlePendingText(ctx: BotContext, text: string): Promise<boolean
     }
     ctx.session.pending = { type: 'confirm_kick', participantId };
     await ctx.reply('Удалить этого оффлайн-игрока?', { reply_markup: yesNoKeyboard('kick') });
+    return true;
+  }
+  if (pending.type === 'stop_who') {
+    await pickStopWho(ctx, parseGameIndex(text));
+    return true;
+  }
+  if (pending.type === 'stop_add') {
+    await pickStopWhom(ctx, parseGameIndex(text));
+    return true;
+  }
+  if (pending.type === 'stop_remove') {
+    await pickStopRemove(ctx, parseGameIndex(text));
+    return true;
+  }
+  if (pending.type === 'stop_menu' || pending.type === 'confirm_stop_mutual') {
+    await ctx.reply('Выберите действие кнопкой или /cancel.');
     return true;
   }
 
@@ -467,7 +702,7 @@ export function registerBotHandlers(bot: Bot<BotContext>) {
     }
     ctx.session.pending = { type: 'rename_pick' };
     const lines = details.game.participants.map(
-      (item, index) => `${index + 1}. ${item.name} · ${item.handle}`,
+      (item, index) => `${index + 1}. ${participantCaption(item.name, item.handle)}`,
     );
     await ctx.reply(`Кого переименовать?\n${lines.join('\n')}`, {
       reply_markup: participantPickKeyboard('ren', details.game.participants.length),
@@ -495,6 +730,11 @@ export function registerBotHandlers(bot: Bot<BotContext>) {
     await ctx.reply(`Кого удалить?\n${lines.join('\n')}`, {
       reply_markup: participantPickKeyboard('kick', offline.length),
     });
+  });
+
+  pm.command('stop', async (ctx) => {
+    clearPending(ctx);
+    await startStopLists(ctx);
   });
 
   pm.command('draw', async (ctx) => {
@@ -559,7 +799,7 @@ export function registerBotHandlers(bot: Bot<BotContext>) {
     await replyGames(ctx);
   });
 
-  pm.callbackQuery(/^act:(invite|offline|draw|gift)$/, async (ctx) => {
+  pm.callbackQuery(/^act:(invite|offline|stop|draw|gift)$/, async (ctx) => {
     await ctx.answerCallbackQuery();
     clearPending(ctx);
     const action = ctx.match[1];
@@ -569,6 +809,10 @@ export function registerBotHandlers(bot: Bot<BotContext>) {
     }
     if (action === 'offline') {
       await startOfflineName(ctx);
+      return;
+    }
+    if (action === 'stop') {
+      await startStopLists(ctx);
       return;
     }
     if (action === 'draw') {
@@ -611,6 +855,51 @@ export function registerBotHandlers(bot: Bot<BotContext>) {
     await ctx.reply('Удалить этого оффлайн-игрока?', { reply_markup: yesNoKeyboard('kick') });
   });
 
+  pm.callbackQuery(/^stw:(\d+)$/, async (ctx) => {
+    await ctx.answerCallbackQuery();
+    await pickStopWho(ctx, parseGameIndex(ctx.match[1] ?? ''));
+  });
+
+  pm.callbackQuery(/^sta:(\d+)$/, async (ctx) => {
+    await ctx.answerCallbackQuery();
+    await pickStopWhom(ctx, parseGameIndex(ctx.match[1] ?? ''));
+  });
+
+  pm.callbackQuery(/^str:(\d+)$/, async (ctx) => {
+    await ctx.answerCallbackQuery();
+    await pickStopRemove(ctx, parseGameIndex(ctx.match[1] ?? ''));
+  });
+
+  pm.callbackQuery(/^stm:(add|del|who|lobby)$/, async (ctx) => {
+    await ctx.answerCallbackQuery();
+    const action = ctx.match[1];
+    if (action === 'who') {
+      await startStopLists(ctx);
+      return;
+    }
+    if (action === 'lobby') {
+      const gameId = ctx.session.currentGameId;
+      clearPending(ctx);
+      if (!gameId) {
+        await replyNeedGame(ctx);
+        return;
+      }
+      await showLobby(ctx, gameId);
+      return;
+    }
+    const pending = ctx.session.pending;
+    const whoId = pending && 'whoId' in pending ? pending.whoId : undefined;
+    if (!whoId) {
+      await ctx.reply('Список устарел. Откройте стоп-листы снова.');
+      return;
+    }
+    if (action === 'add') {
+      await startStopAdd(ctx, whoId);
+      return;
+    }
+    await startStopRemove(ctx, whoId);
+  });
+
   pm.callbackQuery(/^og:(\d+)$/, async (ctx) => {
     await ctx.answerCallbackQuery();
     const index = parseGameIndex(ctx.match[1] ?? '');
@@ -644,6 +933,33 @@ export function registerBotHandlers(bot: Bot<BotContext>) {
     const accepted = ctx.match[2] === '1';
     const pending = ctx.session.pending;
     clearPending(ctx);
+
+    if (action === 'mutual') {
+      if (pending?.type !== 'confirm_stop_mutual') {
+        await ctx.reply('Подтверждение устарело. Откройте стоп-листы снова.');
+        return;
+      }
+      const gameId = ctx.session.currentGameId;
+      if (!gameId) {
+        await replyNeedGame(ctx);
+        return;
+      }
+      const result = await addExclusionForUser(
+        ctx.dbUser.id,
+        gameId,
+        pending.whoId,
+        pending.whomId,
+        accepted,
+      );
+      if (!result.success) {
+        await ctx.reply(toBotError(result.error, 'Не удалось добавить запрет'));
+        await showStopMenu(ctx, pending.whoId);
+        return;
+      }
+      await ctx.reply(accepted ? 'Запрет добавлен взаимно.' : 'Запрет добавлен.');
+      await showStopMenu(ctx, pending.whoId);
+      return;
+    }
 
     if (!accepted) {
       await ctx.reply('Отменено.');

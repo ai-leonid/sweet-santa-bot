@@ -13,12 +13,18 @@ export type BotPending =
   | { type: 'confirm_gift' }
   | { type: 'confirm_archive'; archived: boolean }
   | { type: 'confirm_kick'; participantId: string }
-  | { type: 'confirm_offline_gift'; participantId: string };
+  | { type: 'confirm_offline_gift'; participantId: string }
+  | { type: 'stop_who' }
+  | { type: 'stop_menu'; whoId: string }
+  | { type: 'stop_add'; whoId: string }
+  | { type: 'stop_remove'; whoId: string }
+  | { type: 'confirm_stop_mutual'; whoId: string; whomId: string };
 
 export type BotSessionData = {
   currentGameId?: string;
   listedGameIds?: string[];
   listedParticipantIds?: string[];
+  listedExclusionIds?: string[];
   pending?: BotPending;
 };
 
