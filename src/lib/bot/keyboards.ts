@@ -1,8 +1,8 @@
 import { InlineKeyboard } from 'grammy';
 import { buildChatInviteLink, readBotPublicNames } from '@/lib/bot/invite-link';
+import { LOBBY_ACTION_LABELS, type LobbyAction } from '@/lib/bot/lobby-actions';
 
-export function openAppKeyboard(): InlineKeyboard {
-  const keyboard = new InlineKeyboard();
+function addOpenAppButton(keyboard: InlineKeyboard): InlineKeyboard {
   const appUrl = process.env.APP_URL?.trim() || process.env.NEXT_PUBLIC_APP_URL?.trim();
   if (appUrl) {
     keyboard.webApp('Открыть приложение', appUrl);
@@ -12,6 +12,37 @@ export function openAppKeyboard(): InlineKeyboard {
   const { botName, shortName } = readBotPublicNames();
   const path = shortName ? `${botName}/${shortName}` : botName;
   keyboard.url('Открыть приложение', `https://t.me/${path}?startapp`);
+  return keyboard;
+}
+
+export function openAppKeyboard(): InlineKeyboard {
+  return addOpenAppButton(new InlineKeyboard());
+}
+
+export function homeKeyboard(): InlineKeyboard {
+  const keyboard = new InlineKeyboard()
+    .text('Создать игру', 'home:new')
+    .row()
+    .text('Войти по коду', 'home:join')
+    .row()
+    .text('Мои игры', 'home:games')
+    .row();
+  return addOpenAppButton(keyboard);
+}
+
+export function emptyGamesKeyboard(): InlineKeyboard {
+  return new InlineKeyboard()
+    .text('Создать игру', 'home:new')
+    .row()
+    .text('Войти по коду', 'home:join');
+}
+
+export function lobbyActionsKeyboard(actions: LobbyAction[]): InlineKeyboard | undefined {
+  if (actions.length === 0) return undefined;
+  const keyboard = new InlineKeyboard();
+  for (const action of actions) {
+    keyboard.text(LOBBY_ACTION_LABELS[action], `act:${action}`).row();
+  }
   return keyboard;
 }
 

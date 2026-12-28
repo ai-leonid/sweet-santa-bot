@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 import {
+  parseBareInviteCode,
   parseBotCommand,
   parseGameIndex,
   parseStartPayload,
@@ -33,6 +34,20 @@ describe('parseStartPayload', () => {
   it('treats an empty payload as a plain start', () => {
     assert.deepEqual(parseStartPayload(''), { kind: 'plain' });
     assert.deepEqual(parseStartPayload(undefined), { kind: 'plain' });
+  });
+});
+
+describe('parseBareInviteCode', () => {
+  it('accepts an 8-char hex code and uppercases it', () => {
+    assert.equal(parseBareInviteCode('ab12cd34'), 'AB12CD34');
+    assert.equal(parseBareInviteCode('  AB12CD34  '), 'AB12CD34');
+  });
+
+  it('rejects titles, short codes and commands', () => {
+    assert.equal(parseBareInviteCode('Office'), null);
+    assert.equal(parseBareInviteCode('AB12CD3'), null);
+    assert.equal(parseBareInviteCode('/join AB12CD34'), null);
+    assert.equal(parseBareInviteCode(''), null);
   });
 });
 

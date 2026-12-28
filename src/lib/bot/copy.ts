@@ -1,10 +1,18 @@
 import { formatParticipantsCount, gameStatusLabel } from '@/lib/holiday/game-style';
 
+export const HOME_TEXT = [
+  'Sweet Santa - Тайный Санта в личном чате.',
+  '',
+  'Создайте игру или войдите по коду. Кнопки ниже, список команд - /help.',
+].join('\n');
+
+export const UNKNOWN_TEXT = 'Можно создать игру, войти по коду или открыть список игр.';
+
 export const HELP_TEXT = [
   'Sweet Santa - Тайный Санта в личном чате.',
   '',
   'Игрок:',
-  '/start - справка и вход по коду',
+  '/start - главное меню и вход по коду',
   '/help - список команд',
   '/games - мои игры',
   '/join КОД - войти в игру',
@@ -37,7 +45,7 @@ export type GamesListItem = {
 
 export function formatGamesList(games: GamesListItem[]): string {
   if (games.length === 0) {
-    return 'Игр пока нет. Создайте игру командой /new или войдите по коду: /join КОД';
+    return 'Игр пока нет. Создайте игру или войдите по коду.';
   }
 
   const lines = ['Ваши игры:'];

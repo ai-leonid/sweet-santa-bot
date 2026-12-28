@@ -28,6 +28,12 @@ export function parseStartPayload(payload: string | undefined): StartPayload {
   return { kind: 'invite', inviteCode: value.toUpperCase() };
 }
 
+export function parseBareInviteCode(text: string): string | null {
+  const value = text.trim();
+  if (!INVITE_CODE_RE.test(value)) return null;
+  return value.toUpperCase();
+}
+
 export function parseGameIndex(value: string): number | null {
   const trimmed = value.trim();
   if (!/^\d+$/.test(trimmed)) return null;

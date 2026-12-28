@@ -1,6 +1,39 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
-import { formatGamesList, formatLobbyText } from '../src/lib/bot/copy';
+import { formatGamesList, formatLobbyText, HELP_TEXT, HOME_TEXT, UNKNOWN_TEXT } from '../src/lib/bot/copy';
+
+describe('HOME_TEXT', () => {
+  it('does not dump the command list', () => {
+    assert.equal(HOME_TEXT.includes('/new'), false);
+    assert.equal(HOME_TEXT.includes('/draw'), false);
+    assert.equal(HOME_TEXT.includes('/help'), true);
+    assert.equal(HOME_TEXT.includes('Тайный Санта'), true);
+  });
+});
+
+describe('UNKNOWN_TEXT', () => {
+  it('points to create, join or games without a command dump', () => {
+    assert.equal(UNKNOWN_TEXT.includes('/new'), false);
+    assert.equal(/создать|войти|список/i.test(UNKNOWN_TEXT), true);
+  });
+});
+
+describe('HELP_TEXT', () => {
+  it('keeps the full command list and describes /start as the home menu', () => {
+    assert.equal(HELP_TEXT.includes('/start - главное меню'), true);
+    assert.equal(HELP_TEXT.includes('/draw'), true);
+    assert.equal(HELP_TEXT.includes('/offlinegifts'), true);
+  });
+});
+
+describe('formatGamesList empty', () => {
+  it('does not require slash commands when there are no games', () => {
+    const text = formatGamesList([]);
+    assert.equal(text.includes('/new'), false);
+    assert.equal(text.includes('/join'), false);
+    assert.equal(/игр пока нет/i.test(text), true);
+  });
+});
 
 describe('formatGamesList', () => {
   it('numbers games and never prints a gift receiver', () => {

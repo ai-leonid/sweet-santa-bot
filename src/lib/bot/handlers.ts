@@ -14,20 +14,24 @@ import {
   updateParticipantNameForUser,
 } from '@/lib/game-service';
 import { getParticipantResultForUser, runDrawForUser } from '@/lib/draw-service';
-import { parseGameIndex, parseStartPayload } from '@/lib/bot/command-parse';
+import { parseBareInviteCode, parseGameIndex, parseStartPayload } from '@/lib/bot/command-parse';
 import type { BotContext } from '@/lib/bot/context';
-import { HELP_TEXT, formatGamesList, formatLobbyText } from '@/lib/bot/copy';
+import { HELP_TEXT, HOME_TEXT, UNKNOWN_TEXT, formatGamesList, formatLobbyText } from '@/lib/bot/copy';
 import { toBotError } from '@/lib/bot/errors';
 import { resolveBotCurrentGame } from '@/lib/bot/game-select';
 import { spoilerHtml } from '@/lib/bot/html';
 import {
+  emptyGamesKeyboard,
   gamePickKeyboard,
   hideGiftKeyboard,
+  homeKeyboard,
   inviteLinksKeyboard,
+  lobbyActionsKeyboard,
   openAppKeyboard,
   participantPickKeyboard,
   yesNoKeyboard,
 } from '@/lib/bot/keyboards';
+import { lobbyActions } from '@/lib/bot/lobby-actions';
 import {
   buildChatInviteLink,
   buildMiniAppInviteLink,
@@ -39,7 +43,38 @@ function clearPending(ctx: BotContext) {
 }
 
 async function replyNeedGame(ctx: BotContext) {
-  await ctx.reply('Сначала выберите игру: /games, затем /game и номер.');
+  await ctx.reply('Сначала выберите игру.', { reply_markup: homeKeyboard() });
+}
+
+async function replyGames(ctx: BotContext) {
+  const games = await loadGames(ctx);
+  if (!games) return;
+  const text = formatGamesList(games.map((game) => ({
+    id: game.id,
+    title: game.title,
+    status: game.status,
+    archivedAt: game.archivedAt,
+    participantCount: game._count.participants,
+  })));
+  if (games.length === 0) {
+    await ctx.reply(text, { reply_markup: emptyGamesKeyboard() });
+    return;
+  }
+  await ctx.reply(text, { reply_markup: gamePickKeyboard(games.length) });
+}
+
+async function startCreate(ctx: BotContext) {
+  ctx.session.pending = { type: 'create_title' };
+  await ctx.reply('Как назвать игру?');
+}
+
+async function startJoin(ctx: BotContext) {
+  ctx.session.pending = { type: 'join_code' };
+  await ctx.reply('Пришлите код приглашения.');
+}
+
+async function replyHome(ctx: BotContext, text: string) {
+  await ctx.reply(text, { reply_markup: homeKeyboard() });
 }
 
 async function loadGames(ctx: BotContext) {
@@ -64,7 +99,9 @@ async function resolveGameId(ctx: BotContext, requestedIndex?: number): Promise<
   });
 
   if (resolved.kind === 'empty') {
-    await ctx.reply('Игр пока нет. Создайте игру командой /new или войдите: /join КОД');
+    await ctx.reply('Игр пока нет. Создайте игру или войдите по коду.', {
+      reply_markup: emptyGamesKeyboard(),
+    });
     return null;
   }
   if (resolved.kind === 'bad-index') {
@@ -102,13 +139,76 @@ async function loadLobby(ctx: BotContext, gameId: string) {
 async function showLobby(ctx: BotContext, gameId: string) {
   const details = await loadLobby(ctx, gameId);
   if (!details?.game) return;
+  const actions = lobbyActions({
+    isCreator: Boolean(details.isCreator),
+    status: details.game.status,
+  });
   await ctx.reply(formatLobbyText({
     title: details.game.title,
     status: details.game.status,
     isCreator: Boolean(details.isCreator),
     inviteCode: details.game.inviteCode,
     participants: details.game.participants,
-  }));
+  }), {
+    reply_markup: lobbyActionsKeyboard(actions),
+  });
+}
+
+async function sendInvite(ctx: BotContext) {
+  const gameId = await resolveGameId(ctx);
+  if (!gameId) return;
+  const details = await loadLobby(ctx, gameId);
+  if (!details?.game) return;
+  if (!details.isCreator || !details.game.inviteCode) {
+    await ctx.reply('Код приглашения видит только создатель до жеребьевки.');
+    return;
+  }
+  const names = readBotPublicNames();
+  const mini = buildMiniAppInviteLink({
+    botName: names.botName,
+    shortName: names.shortName,
+    inviteCode: details.game.inviteCode,
+  });
+  const chat = buildChatInviteLink({
+    botName: names.botName,
+    inviteCode: details.game.inviteCode,
+  });
+  await ctx.reply(
+    [
+      `Код: ${details.game.inviteCode}`,
+      `Mini App: ${mini}`,
+      `Чат: ${chat}`,
+      'Чтобы бот мог писать игроку, человек должен хотя бы раз открыть личный чат.',
+    ].join('\n'),
+    { reply_markup: inviteLinksKeyboard(details.game.inviteCode) },
+  );
+}
+
+async function startOfflineName(ctx: BotContext) {
+  const gameId = await resolveGameId(ctx);
+  if (!gameId) return;
+  ctx.session.pending = { type: 'offline_name' };
+  await ctx.reply('Имя оффлайн-игрока:');
+}
+
+async function startDrawConfirm(ctx: BotContext) {
+  const gameId = await resolveGameId(ctx);
+  if (!gameId) return;
+  ctx.session.pending = { type: 'confirm_draw' };
+  await ctx.reply(DRAW_CONFIRM_TEXT, { reply_markup: yesNoKeyboard('draw') });
+}
+
+async function startGiftConfirm(ctx: BotContext) {
+  const gameId = await resolveGameId(ctx);
+  if (!gameId) return;
+  const details = await loadLobby(ctx, gameId);
+  if (!details?.game) return;
+  if (details.game.status !== 'COMPLETED') {
+    await ctx.reply('Сначала нужно провести жеребьевку.');
+    return;
+  }
+  ctx.session.pending = { type: 'confirm_gift' };
+  await ctx.reply(GIFT_OWN_CONFIRM, { reply_markup: yesNoKeyboard('gift') });
 }
 
 async function joinByCode(ctx: BotContext, inviteCode: string) {
@@ -258,7 +358,7 @@ export function registerBotHandlers(bot: Bot<BotContext>) {
       await joinByCode(ctx, start.inviteCode);
       return;
     }
-    await ctx.reply(HELP_TEXT, { reply_markup: openAppKeyboard() });
+    await replyHome(ctx, HOME_TEXT);
   });
 
   pm.command('help', async (ctx) => {
@@ -273,24 +373,14 @@ export function registerBotHandlers(bot: Bot<BotContext>) {
 
   pm.command('games', async (ctx) => {
     clearPending(ctx);
-    const games = await loadGames(ctx);
-    if (!games) return;
-    const text = formatGamesList(games.map((game) => ({
-      id: game.id,
-      title: game.title,
-      status: game.status,
-      archivedAt: game.archivedAt,
-      participantCount: game._count.participants,
-    })));
-    await ctx.reply(text, games.length > 0 ? { reply_markup: gamePickKeyboard(games.length) } : undefined);
+    await replyGames(ctx);
   });
 
   pm.command('join', async (ctx) => {
     clearPending(ctx);
     const code = typeof ctx.match === 'string' ? ctx.match.trim() : '';
     if (!code) {
-      ctx.session.pending = { type: 'join_code' };
-      await ctx.reply('Пришлите код приглашения.');
+      await startJoin(ctx);
       return;
     }
     await joinByCode(ctx, code);
@@ -311,24 +401,14 @@ export function registerBotHandlers(bot: Bot<BotContext>) {
 
   pm.command('gift', async (ctx) => {
     clearPending(ctx);
-    const gameId = await resolveGameId(ctx);
-    if (!gameId) return;
-    const details = await loadLobby(ctx, gameId);
-    if (!details?.game) return;
-    if (details.game.status !== 'COMPLETED') {
-      await ctx.reply('Сначала нужно провести жеребьевку.');
-      return;
-    }
-    ctx.session.pending = { type: 'confirm_gift' };
-    await ctx.reply(GIFT_OWN_CONFIRM, { reply_markup: yesNoKeyboard('gift') });
+    await startGiftConfirm(ctx);
   });
 
   pm.command('new', async (ctx) => {
     clearPending(ctx);
     const title = typeof ctx.match === 'string' ? ctx.match.trim() : '';
     if (!title) {
-      ctx.session.pending = { type: 'create_title' };
-      await ctx.reply('Как назвать игру?');
+      await startCreate(ctx);
       return;
     }
     await createWithTitle(ctx, title);
@@ -336,33 +416,7 @@ export function registerBotHandlers(bot: Bot<BotContext>) {
 
   pm.command('invite', async (ctx) => {
     clearPending(ctx);
-    const gameId = await resolveGameId(ctx);
-    if (!gameId) return;
-    const details = await loadLobby(ctx, gameId);
-    if (!details?.game) return;
-    if (!details.isCreator || !details.game.inviteCode) {
-      await ctx.reply('Код приглашения видит только создатель до жеребьевки.');
-      return;
-    }
-    const names = readBotPublicNames();
-    const mini = buildMiniAppInviteLink({
-      botName: names.botName,
-      shortName: names.shortName,
-      inviteCode: details.game.inviteCode,
-    });
-    const chat = buildChatInviteLink({
-      botName: names.botName,
-      inviteCode: details.game.inviteCode,
-    });
-    await ctx.reply(
-      [
-        `Код: ${details.game.inviteCode}`,
-        `Mini App: ${mini}`,
-        `Чат: ${chat}`,
-        'Чтобы бот мог писать игроку, человек должен хотя бы раз открыть личный чат.',
-      ].join('\n'),
-      { reply_markup: inviteLinksKeyboard(details.game.inviteCode) },
-    );
+    await sendInvite(ctx);
   });
 
   pm.command('title', async (ctx) => {
@@ -385,14 +439,13 @@ export function registerBotHandlers(bot: Bot<BotContext>) {
 
   pm.command('offline', async (ctx) => {
     clearPending(ctx);
-    const gameId = await resolveGameId(ctx);
-    if (!gameId) return;
     const name = typeof ctx.match === 'string' ? ctx.match.trim() : '';
     if (!name) {
-      ctx.session.pending = { type: 'offline_name' };
-      await ctx.reply('Имя оффлайн-игрока:');
+      await startOfflineName(ctx);
       return;
     }
+    const gameId = await resolveGameId(ctx);
+    if (!gameId) return;
     const result = await addOfflineParticipantForUser(ctx.dbUser.id, gameId, name);
     if (!result.success) {
       await ctx.reply(toBotError(result.error, 'Не удалось добавить участника'));
@@ -446,10 +499,7 @@ export function registerBotHandlers(bot: Bot<BotContext>) {
 
   pm.command('draw', async (ctx) => {
     clearPending(ctx);
-    const gameId = await resolveGameId(ctx);
-    if (!gameId) return;
-    ctx.session.pending = { type: 'confirm_draw' };
-    await ctx.reply(DRAW_CONFIRM_TEXT, { reply_markup: yesNoKeyboard('draw') });
+    await startDrawConfirm(ctx);
   });
 
   pm.command('offlinegifts', async (ctx) => {
@@ -492,6 +542,40 @@ export function registerBotHandlers(bot: Bot<BotContext>) {
     if (!gameId) return;
     ctx.session.pending = { type: 'confirm_archive', archived: false };
     await ctx.reply('Вернуть игру из архива?', { reply_markup: yesNoKeyboard('unarchive') });
+  });
+
+  pm.callbackQuery(/^home:(new|join|games)$/, async (ctx) => {
+    await ctx.answerCallbackQuery();
+    clearPending(ctx);
+    const action = ctx.match[1];
+    if (action === 'new') {
+      await startCreate(ctx);
+      return;
+    }
+    if (action === 'join') {
+      await startJoin(ctx);
+      return;
+    }
+    await replyGames(ctx);
+  });
+
+  pm.callbackQuery(/^act:(invite|offline|draw|gift)$/, async (ctx) => {
+    await ctx.answerCallbackQuery();
+    clearPending(ctx);
+    const action = ctx.match[1];
+    if (action === 'invite') {
+      await sendInvite(ctx);
+      return;
+    }
+    if (action === 'offline') {
+      await startOfflineName(ctx);
+      return;
+    }
+    if (action === 'draw') {
+      await startDrawConfirm(ctx);
+      return;
+    }
+    await startGiftConfirm(ctx);
   });
 
   pm.callbackQuery(/^pickg:(\d+)$/, async (ctx) => {
@@ -609,7 +693,8 @@ export function registerBotHandlers(bot: Bot<BotContext>) {
         await ctx.reply(toBotError(result.error, 'Не удалось провести жеребьевку'));
         return;
       }
-      await ctx.reply('Жеребьевка прошла. Свой подарок можно открыть командой /gift.');
+      await ctx.reply('Жеребьевка прошла. Свой подарок можно открыть кнопкой ниже или командой /gift.');
+      await showLobby(ctx, gameId);
       return;
     }
 
@@ -664,8 +749,14 @@ export function registerBotHandlers(bot: Bot<BotContext>) {
       return;
     }
     const handled = await handlePendingText(ctx, text);
-    if (!handled) {
-      await ctx.reply('Не понял. Список команд: /help');
+    if (handled) return;
+
+    const inviteCode = parseBareInviteCode(text);
+    if (inviteCode) {
+      await joinByCode(ctx, inviteCode);
+      return;
     }
+
+    await replyHome(ctx, UNKNOWN_TEXT);
   });
 }
