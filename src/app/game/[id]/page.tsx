@@ -436,6 +436,8 @@ export default function GameLobbyPage() {
             const isSelected = selectedParticipantId === participant.id;
             const isNew = newParticipantIds.includes(participant.id);
             const toyColor = toyColorIndexes[index] ?? 0;
+            const showCreatorActions = isDraft && isCreator && !rosterLocked;
+            const hasMeta = Boolean(participant.handle) || isOrganizer || participant.isOffline;
             return (
               <Card
                 key={participant.id}
@@ -446,7 +448,7 @@ export default function GameLobbyPage() {
                 )}
               >
                 <div className="flex flex-col gap-3 p-3">
-                  {/* кнопки всегда своей строкой: иначе две кнопки онлайн остаются справа и жмут имя */}
+                  {/* имя сверху на всю ширину, кнопки справа от ника и меток */}
                   <div className="flex items-start gap-3">
                     <div className="relative shrink-0 pt-2">
                       <span
@@ -467,69 +469,76 @@ export default function GameLobbyPage() {
                       />
                     </div>
                     <div className="min-w-0 flex-1">
-                      <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
+                      <div className="flex items-baseline gap-x-2">
                         <p className="min-w-0 flex-1 font-medium break-words">{participant.name}</p>
-                        <time className="ml-auto shrink-0 text-xs text-muted-foreground" dateTime={parseJoinedAt(participant.joinedAt)?.toISOString()}>
+                        <time className="shrink-0 text-xs text-muted-foreground" dateTime={parseJoinedAt(participant.joinedAt)?.toISOString()}>
                           {formatJoinedAt(participant.joinedAt)}
                         </time>
                       </div>
-                      {participant.handle ? (
-                        <p className="text-xs text-muted-foreground break-all">{participant.handle}</p>
+                      {hasMeta || showCreatorActions ? (
+                        <div className="mt-1 flex items-center justify-between gap-2">
+                          <div className="min-w-0">
+                            {participant.handle ? (
+                              <p className="text-xs text-muted-foreground break-all">{participant.handle}</p>
+                            ) : null}
+                            {isOrganizer || participant.isOffline ? (
+                              <div className={cn('flex flex-wrap gap-1', participant.handle && 'mt-1')}>
+                                {isOrganizer ? (
+                                  <span className="inline-flex items-center gap-1 rounded bg-secondary px-1.5 py-0.5 text-xs text-muted-foreground">
+                                    <Star className="h-3 w-3" aria-hidden="true" />
+                                    Организатор
+                                  </span>
+                                ) : null}
+                                {participant.isOffline ? (
+                                  <span className="inline-flex items-center gap-1 rounded bg-secondary px-1.5 py-0.5 text-xs text-muted-foreground">
+                                    <Mail className="h-3 w-3" aria-hidden="true" />
+                                    Оффлайн
+                                  </span>
+                                ) : null}
+                              </div>
+                            ) : null}
+                          </div>
+                          {showCreatorActions ? (
+                            <div className="flex shrink-0 items-center gap-1">
+                              {canRenameParticipant({
+                                isCreator,
+                                status: game.status,
+                              }) ? (
+                                <EditOfflineParticipantDialog
+                                  gameId={game.id}
+                                  participant={participant}
+                                  onSuccess={loadGame}
+                                />
+                              ) : null}
+                              {canManageOfflineParticipant({
+                                isCreator,
+                                status: game.status,
+                                isOffline: participant.isOffline,
+                              }) ? (
+                                <Button
+                                  type="button"
+                                  variant="outline"
+                                  size="icon-lg"
+                                  className="min-h-11 min-w-11"
+                                  aria-label={`Удалить ${participant.name}`}
+                                  onClick={() => {
+                                    void handleRemoveOffline(participant.id, participant.name);
+                                  }}
+                                >
+                                  <Trash2 className="h-4 w-4" />
+                                </Button>
+                              ) : null}
+                              <ExclusionModal
+                                gameId={game.id}
+                                participant={participant}
+                                allParticipants={game.participants}
+                              />
+                            </div>
+                          ) : null}
+                        </div>
                       ) : null}
-                      <div className="mt-1 flex flex-wrap gap-1">
-                        {isOrganizer ? (
-                          <span className="inline-flex items-center gap-1 rounded bg-secondary px-1.5 py-0.5 text-xs text-muted-foreground">
-                            <Star className="h-3 w-3" aria-hidden="true" />
-                            Организатор
-                          </span>
-                        ) : null}
-                        {participant.isOffline ? (
-                          <span className="inline-flex items-center gap-1 rounded bg-secondary px-1.5 py-0.5 text-xs text-muted-foreground">
-                            <Mail className="h-3 w-3" aria-hidden="true" />
-                            Оффлайн
-                          </span>
-                        ) : null}
-                      </div>
                     </div>
                   </div>
-
-                  {isDraft && isCreator && !rosterLocked ? (
-                    <div className="flex flex-wrap items-center gap-1">
-                      {canRenameParticipant({
-                        isCreator,
-                        status: game.status,
-                      }) ? (
-                        <EditOfflineParticipantDialog
-                          gameId={game.id}
-                          participant={participant}
-                          onSuccess={loadGame}
-                        />
-                      ) : null}
-                      {canManageOfflineParticipant({
-                        isCreator,
-                        status: game.status,
-                        isOffline: participant.isOffline,
-                      }) ? (
-                        <Button
-                          type="button"
-                          variant="outline"
-                          size="icon-lg"
-                          className="min-h-11 min-w-11"
-                          aria-label={`Удалить ${participant.name}`}
-                          onClick={() => {
-                            void handleRemoveOffline(participant.id, participant.name);
-                          }}
-                        >
-                          <Trash2 className="h-4 w-4" />
-                        </Button>
-                      ) : null}
-                      <ExclusionModal
-                        gameId={game.id}
-                        participant={participant}
-                        allParticipants={game.participants}
-                      />
-                    </div>
-                  ) : null}
 
                   {isCompleted && isCreator && participant.isOffline ? (
                     <ResultsView gameId={game.id} participant={participant} />
