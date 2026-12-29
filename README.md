@@ -61,6 +61,7 @@
 
 ## Основные команды
 - Запуск в разработке: `npm run dev`
+- Локальный Storybook без Telegram: `npm run storybook`, открыть `http://localhost:6006`
 - Сборка: `npm run build`
 - Продакшн‑старт: `npm run start`
 - Линт: `npm run lint`
